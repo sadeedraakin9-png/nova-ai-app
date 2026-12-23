@@ -1,0 +1,3449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Nova — an AI assistant blending Copilot productivity workflows with Gemini reasoning and live voice chat." />
+  <title>Nova — AI Assistant & Voice Chat</title>
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f7f8fa;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #f1f3f6;
+      --card-border: #e3e7ee;
+      --border: #d5dbe5;
+      --foreground: #141923;
+      --muted-foreground: #5f6b7d;
+      --placeholder: #8a95a5;
+      --code-foreground: #1e293b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e8ecf2;
+      --secondary-foreground: #141923;
+      --accent: #0284c7;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0d9488;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f1115;
+        --content: #14171d;
+        --card: #161a22;
+        --sidebar: #11141a;
+        --card-border: #232936;
+        --border: #2c3444;
+        --foreground: #e8edf5;
+        --muted-foreground: #96a1b5;
+        --placeholder: #647084;
+        --code-foreground: #d8e1ee;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1f2633;
+        --secondary-foreground: #e8edf5;
+        --accent: #38bdf8;
+        --link: #60a5fa;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+        --chart-1: #60a5fa;
+        --chart-2: #2dd4bf;
+      }
+    }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Subtle custom scrollbars using theme tokens */
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-track { background: transparent; }
+    .scroll-thin::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+      border-radius: 9999px;
+    }
+    .scroll-thin::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+    }
+
+    /* Smooth animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+    @keyframes dotBounce {
+      0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-3px); }
+    }
+    @keyframes micRing {
+      0% { transform: scale(1); opacity: 0.5; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    .msg-enter { animation: fadeSlideUp 0.22s ease-out both; }
+    .typing-dot { animation: dotBounce 1.2s infinite ease-in-out both; }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+    .mic-pulse::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2px solid var(--error);
+      animation: micRing 1.4s ease-out infinite;
+      pointer-events: none;
+    }
+
+    /* Streaming cursor */
+    .stream-cursor::after {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 15px;
+      margin-left: 3px;
+      vertical-align: -2px;
+      border-radius: 2px;
+      background: var(--primary);
+      animation: softPulse 0.9s infinite ease-in-out;
+    }
+
+    /* Markdown typography scoped cleanly to AI messages */
+    .prose-nova { line-height: 1.62; color: var(--foreground); }
+    .prose-nova > *:first-child { margin-top: 0; }
+    .prose-nova > *:last-child { margin-bottom: 0; }
+    .prose-nova p { margin: 0.65em 0; }
+    .prose-nova h1, .prose-nova h2, .prose-nova h3 {
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+      margin: 1.1em 0 0.45em;
+      color: var(--foreground);
+    }
+    .prose-nova h1 { font-size: 1.25rem; }
+    .prose-nova h2 { font-size: 1.08rem; }
+    .prose-nova h3 { font-size: 0.98rem; }
+    .prose-nova ul, .prose-nova ol { margin: 0.5em 0; padding-left: 1.4em; }
+    .prose-nova ul { list-style-type: disc; }
+    .prose-nova ol { list-style-type: decimal; }
+    .prose-nova li { margin: 0.25em 0; }
+    .prose-nova li > strong { color: var(--foreground); }
+    .prose-nova blockquote {
+      margin: 0.75em 0;
+      padding: 0.4em 0 0.4em 0.9em;
+      border-left: 3px solid var(--border);
+      color: var(--muted-foreground);
+    }
+    .prose-nova hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 1em 0;
+    }
+    .prose-nova a {
+      color: var(--link);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .prose-nova code.inline-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.875em;
+      padding: 0.12em 0.38em;
+      border-radius: 5px;
+      background: var(--secondary);
+      color: var(--code-foreground);
+    }
+    .prose-nova table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75em 0;
+      font-size: 0.875rem;
+    }
+    .prose-nova th, .prose-nova td {
+      border: 1px solid var(--border);
+      padding: 0.45em 0.7em;
+      text-align: left;
+      vertical-align: top;
+    }
+    .prose-nova th {
+      background: var(--secondary);
+      font-weight: 600;
+    }
+
+    /* Code block syntax highlights harmonized with theme vars */
+    .tok-kw { color: var(--chart-1); font-weight: 500; }
+    .tok-str { color: var(--success); }
+    .tok-num { color: var(--warning); }
+    .tok-com { color: var(--muted-foreground); font-style: italic; }
+    .tok-fn { color: var(--link); }
+    .tok-tag { color: var(--chart-2); }
+
+    /* Accordion chevron rotation */
+    details[open] > summary .chev { transform: rotate(90deg); }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+
+    /* Subtle surface depth for composer */
+    .composer-surface {
+      box-shadow: 0 2px 12px color-mix(in srgb, var(--foreground) 5%, transparent);
+    }
+    .composer-surface:focus-within {
+      border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+      box-shadow: 0 4px 18px color-mix(in srgb, var(--foreground) 8%, transparent);
+    }
+
+    /* Voice overlay backdrop */
+    .voice-backdrop {
+      background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--primary) 8%, var(--background)) 0%, var(--background) 68%);
+    }
+
+    /* Theme-token translucent helpers (work regardless of hex/rgb/oklch format) */
+    ::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+    .bg-primary-soft { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+    .bg-primary-faint { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+    .bg-sec-soft { background: color-mix(in srgb, var(--secondary) 65%, transparent); }
+    .hover-sec-soft:hover { background: color-mix(in srgb, var(--secondary) 70%, transparent); }
+    .hover-border-primary:hover { border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); }
+    .btn-danger-outline {
+      border: 1px solid color-mix(in srgb, var(--error) 45%, transparent);
+      color: var(--error);
+    }
+    .btn-danger-outline:hover {
+      background: color-mix(in srgb, var(--error) 10%, transparent);
+    }
+    .header-glass {
+      background: color-mix(in srgb, var(--background) 92%, transparent);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased text-sm">
+  <div id="app" class="flex h-full w-full overflow-hidden relative">
+
+    <!-- Mobile sidebar scrim -->
+    <div id="sidebar-scrim" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden transition-opacity" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-[268px] shrink-0 bg-[var(--sidebar)] border-r border-[var(--border)] flex flex-col transition-transform duration-200 -translate-x-full md:translate-x-0">
+      <!-- Sidebar Top -->
+      <div class="flex items-center justify-between gap-2 px-3 py-3 border-b border-[var(--card-border)]">
+        <button id="brand-btn" class="flex items-center gap-2.5 px-1.5 py-1 rounded-lg hover-sec-soft transition-colors" title="New chat">
+          <span class="w-7 h-7 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>
+            </svg>
+          </span>
+          <span class="font-semibold text-[15px] tracking-tight">Nova</span>
+        </button>
+        <div class="flex items-center gap-1">
+          <button id="new-chat-sidebar" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors" title="New chat (Ctrl/Cmd+K)" aria-label="New chat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+          </button>
+          <button id="close-sidebar-mobile" class="md:hidden p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors" aria-label="Close sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search input -->
+      <div class="px-3 pt-3 pb-2">
+        <div class="relative">
+          <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="chat-search" type="search" placeholder="Search chats..." class="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg bg-[var(--card)] border border-[var(--card-border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+        </div>
+      </div>
+
+      <!-- Conversation list -->
+      <nav id="chat-list" class="flex-1 overflow-y-auto scroll-thin px-2 py-1 space-y-4" aria-label="Conversation history"></nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-2.5 border-t border-[var(--card-border)] space-y-1">
+        <button id="open-download-sidebar" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+          </svg>
+          <span>Download Apps</span>
+        </button>
+        <button id="open-prompts-btn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+          </svg>
+          <span>Prompt Library</span>
+        </button>
+        <button id="open-settings-btn" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span class="truncate">Engine &amp; Voice Settings</span>
+          </span>
+          <span id="engine-badge" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--foreground)] shrink-0">Local</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace (Chat + optional Canvas side panel) -->
+    <div class="flex-1 flex min-w-0 h-full overflow-hidden">
+
+      <!-- Chat Column -->
+      <main class="flex-1 flex flex-col min-w-0 h-full bg-[var(--background)] relative">
+
+        <!-- Header -->
+        <header class="h-14 shrink-0 px-3 sm:px-4 border-b border-[var(--card-border)] flex items-center justify-between gap-2 header-glass backdrop-blur-sm z-10">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="toggle-sidebar" class="p-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors shrink-0" aria-label="Toggle sidebar" title="Toggle sidebar">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>
+              </svg>
+            </button>
+
+            <!-- Intelligence mode selector -->
+            <div class="relative" id="mode-dropdown-wrap">
+              <button id="mode-btn" type="button" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-[var(--secondary)] transition-colors text-sm font-medium" aria-haspopup="listbox" aria-expanded="false">
+                <span id="mode-label">Quick</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[var(--muted-foreground)]">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </button>
+              <div id="mode-menu" class="hidden absolute left-0 mt-1.5 w-64 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg p-1.5 z-50" role="listbox">
+                <button data-mode="quick" class="mode-opt w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--secondary)] transition-colors flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-medium text-xs text-[var(--foreground)]">Quick</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Fast, crisp Copilot-style replies</div>
+                  </div>
+                  <span class="mode-check text-[var(--primary)] text-xs font-semibold hidden">Active</span>
+                </button>
+                <button data-mode="think" class="mode-opt w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--secondary)] transition-colors flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-medium text-xs text-[var(--foreground)]">Think Deeper</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Gemini-style step-by-step reasoning</div>
+                  </div>
+                  <span class="mode-check text-[var(--primary)] text-xs font-semibold hidden">Active</span>
+                </button>
+                <button data-mode="creative" class="mode-opt w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--secondary)] transition-colors flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-medium text-xs text-[var(--foreground)]">Creative</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Expressive writing &amp; brainstorming</div>
+                  </div>
+                  <span class="mode-check text-[var(--primary)] text-xs font-semibold hidden">Active</span>
+                </button>
+                <button data-mode="coder" class="mode-opt w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--secondary)] transition-colors flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-medium text-xs text-[var(--foreground)]">Coder</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Clean code &amp; live HTML previews</div>
+                  </div>
+                  <span class="mode-check text-[var(--primary)] text-xs font-semibold hidden">Active</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="header-voice-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] text-xs font-medium transition-colors" title="Start Live Voice Chat">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+              <span class="hidden sm:inline">Voice Live</span>
+            </button>
+            <button id="header-download-btn" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-medium transition-opacity" title="Download Nova AI for Windows, macOS & Mobile" aria-label="Download Nova AI">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+              </svg>
+              <span class="hidden sm:inline">Download</span>
+            </button>
+            <button id="toggle-canvas-btn" class="hidden p-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors" title="Toggle Canvas preview" aria-label="Toggle Canvas preview">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>
+              </svg>
+            </button>
+            <button id="export-chat-btn" class="hidden sm:flex p-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors" title="Export chat as Markdown" aria-label="Export chat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Messages Scroll Container -->
+        <div id="messages-scroll" class="flex-1 overflow-y-auto scroll-thin">
+          <div id="messages-inner" class="max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-8">
+
+            <!-- Empty Welcome State -->
+            <section id="welcome-view" class="py-8 sm:py-14 flex flex-col items-center text-center">
+              <div class="w-12 h-12 rounded-2xl bg-primary-soft text-[var(--primary)] flex items-center justify-center mb-5">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>
+                </svg>
+              </div>
+              <h1 id="welcome-greeting" class="text-2xl sm:text-[28px] font-semibold tracking-tight text-[var(--foreground)] mb-2">
+                How can I help today?
+              </h1>
+              <p class="text-sm text-[var(--muted-foreground)] max-w-md mb-8">
+                Ask anything, draft code with live previews, switch into deep reasoning, or talk hands-free with Voice Live.
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-2xl text-left">
+                <button data-prompt="Build a clean, interactive Pomodoro timer app in HTML, CSS, and JS" data-suggest-mode="coder" class="suggestion-card group p-3.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] hover-border-primary transition-all">
+                  <div class="text-xs font-medium text-[var(--foreground)] mb-1">Build with live preview</div>
+                  <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">Interactive Pomodoro timer in HTML, CSS &amp; JS</div>
+                </button>
+                <button data-prompt="Compare SQL vs NoSQL databases for a real-time chat app" data-suggest-mode="think" class="suggestion-card group p-3.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] hover-border-primary transition-all">
+                  <div class="text-xs font-medium text-[var(--foreground)] mb-1">Reason through tradeoffs</div>
+                  <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">Compare SQL vs NoSQL for a real-time chat app</div>
+                </button>
+                <button data-prompt="Plan a balanced 3-day weekend trip to Vancouver with food spots" data-suggest-mode="creative" class="suggestion-card group p-3.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] hover-border-primary transition-all">
+                  <div class="text-xs font-medium text-[var(--foreground)] mb-1">Plan an itinerary</div>
+                  <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">3-day weekend trip to Vancouver with food spots</div>
+                </button>
+                <button data-prompt="Write a concise launch email announcing a new voice-enabled AI assistant" data-suggest-mode="quick" class="suggestion-card group p-3.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] hover-border-primary transition-all">
+                  <div class="text-xs font-medium text-[var(--foreground)] mb-1">Draft &amp; polish</div>
+                  <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">Launch email for a new voice-enabled AI assistant</div>
+                </button>
+              </div>
+            </section>
+
+            <!-- Actual messages rendered here -->
+            <div id="messages-list" class="space-y-6 hidden"></div>
+          </div>
+        </div>
+
+        <!-- Composer Dock -->
+        <div class="shrink-0 px-3 sm:px-6 pb-3 pt-2 bg-[var(--background)]">
+          <div class="max-w-3xl mx-auto">
+            <!-- Attachment previews -->
+            <div id="attachment-bar" class="hidden flex flex-wrap gap-2 mb-2 px-1"></div>
+
+            <!-- Composer Box -->
+            <div class="composer-surface rounded-2xl bg-[var(--card)] border border-[var(--border)] transition-all">
+              <textarea id="composer-input" rows="1" placeholder="Message Nova..." class="w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-sm text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none max-h-40 overflow-y-auto scroll-thin" aria-label="Message Nova"></textarea>
+
+              <div class="flex items-center justify-between gap-2 px-2.5 pb-2.5">
+                <div class="flex items-center gap-1">
+                  <input id="file-input" type="file" multiple accept=".txt,.md,.js,.ts,.py,.json,.html,.css,.csv,.sql,image/*" class="hidden" />
+                  <button id="attach-btn" type="button" class="p-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors" title="Attach file or image" aria-label="Attach file">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                    </svg>
+                  </button>
+
+                  <button id="dictate-btn" type="button" class="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sec-soft hover:bg-[var(--secondary)] text-[var(--foreground)] text-xs font-medium transition-colors" title="Dictate message (Alt+D)" aria-label="Dictate message" aria-pressed="false">
+                    <span id="dictate-dot" class="hidden w-2 h-2 rounded-full bg-[var(--error)]"></span>
+                    <svg id="dictate-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>
+                    </svg>
+                    <span id="dictate-label">Dictate</span>
+                  </button>
+
+                  <span id="composer-status" class="text-xs text-[var(--muted-foreground)] pl-1.5 truncate hidden sm:inline"></span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button id="stop-btn" type="button" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--secondary)] hover:opacity-90 text-xs font-medium text-[var(--foreground)] transition-colors">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-[var(--foreground)]"></span>
+                    Stop
+                  </button>
+                  <button id="primary-action-btn" type="button" class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 flex items-center justify-center transition-all shrink-0" title="Start Voice Chat" aria-label="Start Voice Chat">
+                    <!-- Dynamic icon: waveform when empty, arrow when typing -->
+                    <svg id="icon-wave" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/>
+                    </svg>
+                    <svg id="icon-send" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 px-2 pt-1.5 text-xs text-[var(--muted-foreground)]">
+              <span id="footer-engine-note" class="truncate">Built-in engine active · Add a Gemini API key in Settings for live cloud responses</span>
+              <span class="hidden sm:inline shrink-0">Shift+Enter newline</span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Canvas / Live Preview Side Panel -->
+      <aside id="canvas-panel" class="hidden fixed inset-0 z-30 md:static md:w-[46%] md:max-w-[600px] md:min-w-[340px] border-l border-[var(--border)] bg-[var(--card)] flex flex-col">
+        <div class="h-14 px-3 border-b border-[var(--card-border)] flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs font-semibold truncate" id="canvas-title">Canvas</span>
+            <span id="canvas-lang" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)] uppercase">html</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <div class="flex rounded-lg bg-[var(--secondary)] p-0.5 mr-1">
+              <button id="canvas-tab-preview" class="px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--card)] text-[var(--foreground)] transition-colors">Preview</button>
+              <button id="canvas-tab-code" class="px-2.5 py-1 rounded-md text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">Code</button>
+            </div>
+            <button id="canvas-copy-btn" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]" title="Copy code">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            </button>
+            <button id="canvas-download-btn" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]" title="Download file">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            </button>
+            <button id="canvas-close-btn" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]" title="Close Canvas">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 min-h-0 relative bg-[var(--background)]">
+          <iframe id="canvas-iframe" sandbox="allow-scripts" class="w-full h-full border-0 bg-white" title="Live preview"></iframe>
+          <div id="canvas-md-preview" class="hidden w-full h-full overflow-y-auto scroll-thin p-5 prose-nova"></div>
+          <textarea id="canvas-editor" spellcheck="false" class="hidden w-full h-full resize-none border-0 p-4 font-mono text-xs leading-relaxed bg-[var(--background)] text-[var(--code-foreground)] focus:outline-none scroll-thin"></textarea>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Live Voice Chat Overlay (Gemini Live + Copilot Voice style) -->
+    <div id="voice-overlay" class="hidden fixed inset-0 z-50 voice-backdrop flex flex-col justify-between p-5 sm:p-8" role="dialog" aria-modal="true" aria-label="Nova Voice Live">
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between gap-3 max-w-2xl w-full mx-auto">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] shrink-0" id="voice-dot"></span>
+          <span class="text-sm font-semibold shrink-0">Voice Live</span>
+          <span id="voice-transport-badge" class="text-xs px-2 py-0.5 rounded-full bg-primary-soft text-[var(--primary)] font-medium truncate">Browser Speech</span>
+          <span id="voice-mode-chip" class="hidden sm:inline text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--muted-foreground)] shrink-0">Quick</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="voice-switch-transport" type="button" class="hidden sm:inline px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" title="Switch voice transport">Settings</button>
+          <button id="voice-captions-toggle" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-xs font-medium text-[var(--foreground)] hover:opacity-85">Captions On</button>
+          <select id="voice-rate-select" class="px-2 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] focus:outline-none" aria-label="Speech speed">
+            <option value="0.9">0.9x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.15">1.15x</option>
+            <option value="1.3">1.3x</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Center Reactive Orb + Transcript -->
+      <div class="flex-1 flex flex-col items-center justify-center min-h-0 my-4">
+        <button id="voice-orb-btn" type="button" class="relative w-56 h-56 sm:w-64 sm:h-64 rounded-full flex items-center justify-center focus:outline-none cursor-pointer" aria-label="Tap to speak or interrupt">
+          <canvas id="voice-canvas" width="320" height="320" class="w-full h-full"></canvas>
+        </button>
+        <div id="voice-state-label" class="mt-4 text-sm font-medium text-[var(--foreground)]">Tap the orb to speak</div>
+        <p id="voice-sublabel" class="mt-1 text-xs text-[var(--muted-foreground)] text-center max-w-md min-h-[18px]"></p>
+
+        <!-- Rolling Captions -->
+        <div id="voice-captions-box" class="mt-5 max-w-xl w-full text-center px-3 min-h-[54px] max-h-28 overflow-y-auto scroll-thin">
+          <p id="voice-caption-text" class="text-sm leading-relaxed text-[var(--foreground)]"></p>
+        </div>
+
+        <!-- Fallback Quick Voice Prompts (great when mic is unavailable in sandbox) -->
+        <div id="voice-fallback-chips" class="mt-5 flex flex-wrap items-center justify-center gap-2 max-w-xl">
+          <button data-voice-prompt="Give me a quick 3-bullet summary of how to stay focused today" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] hover-border-primary text-xs text-[var(--foreground)] transition-colors">"Help me focus today"</button>
+          <button data-voice-prompt="Brainstorm 3 creative weekend ideas near the city" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] hover-border-primary text-xs text-[var(--foreground)] transition-colors">"Weekend ideas"</button>
+          <button data-voice-prompt="Explain async and await in JavaScript simply" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] hover-border-primary text-xs text-[var(--foreground)] transition-colors">"Explain async/await"</button>
+        </div>
+      </div>
+
+      <!-- Bottom Controls -->
+      <div class="flex flex-col items-center gap-3 max-w-md w-full mx-auto">
+        <form id="voice-text-form" class="flex items-center gap-2 w-full">
+          <input id="voice-text-input" type="text" placeholder="Or type to speak back..." class="flex-1 px-3.5 py-2 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          <button type="submit" class="px-3.5 py-2 rounded-full bg-[var(--secondary)] hover:opacity-90 text-xs font-medium text-[var(--foreground)]">Send</button>
+        </form>
+        <div class="flex items-center justify-center gap-4">
+          <button id="voice-mic-btn" type="button" class="w-12 h-12 p-3.5 rounded-full bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] text-[var(--foreground)] transition-colors" title="Toggle microphone" aria-label="Toggle microphone">
+            <svg id="voice-mic-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            <svg id="voice-mic-off" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          </button>
+          <button id="voice-end-btn" type="button" class="px-5 py-3.5 rounded-full bg-[var(--error)] text-white text-xs font-semibold hover:opacity-90 flex items-center gap-2 transition-opacity" aria-label="End voice session">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            <span>End</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="w-full max-w-lg max-h-[88vh] flex flex-col rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+          <h2 class="text-[15px] font-semibold">Engine &amp; Voice Settings</h2>
+          <button data-close-modal="settings-modal" class="p-1 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="p-5 space-y-5 overflow-y-auto scroll-thin">
+          <!-- Intelligence Provider -->
+          <div class="space-y-3">
+            <div class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">AI Engine</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-provider="local" class="provider-btn px-3 py-2.5 rounded-xl border border-[var(--border)] text-left transition-colors">
+                <div class="text-xs font-semibold">Built-in Engine</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Instant, offline, no key</div>
+              </button>
+              <button type="button" data-provider="gemini" class="provider-btn px-3 py-2.5 rounded-xl border border-[var(--border)] text-left transition-colors">
+                <div class="text-xs font-semibold">Gemini API</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Live cloud intelligence</div>
+              </button>
+            </div>
+
+            <div id="gemini-config-fields" class="hidden space-y-3 pt-1">
+              <div>
+                <label class="block text-xs font-medium mb-1" for="gemini-key-input">Gemini API Key</label>
+                <div class="flex gap-2">
+                  <input id="gemini-key-input" type="password" autocomplete="off" placeholder="AIza..." class="flex-1 px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+                  <button id="test-gemini-btn" type="button" class="px-3 py-2 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-xs font-medium shrink-0">Test</button>
+                </div>
+                <p id="gemini-test-status" class="text-xs text-[var(--muted-foreground)] mt-1">Stored locally in your browser only. Never sent anywhere except Google's Gemini endpoint.</p>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium mb-1" for="gemini-model-select">Gemini Model</label>
+                  <select id="gemini-model-select" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs focus:outline-none">
+                    <option value="gemini-2.5-flash">gemini-2.5-flash (Fast)</option>
+                    <option value="gemini-2.5-pro">gemini-2.5-pro (Reasoning)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1" for="temp-slider">Temperature: <span id="temp-val">0.7</span></label>
+                  <input id="temp-slider" type="range" min="0" max="1.4" step="0.1" value="0.7" class="w-full accent-[var(--primary)] mt-2" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium mb-1" for="system-prompt-input">Custom Instructions</label>
+              <textarea id="system-prompt-input" rows="2" placeholder="Optional: Tell Nova how to respond (e.g., concise bullet points, senior TypeScript dev tone)..." class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs resize-none focus:outline-none focus:border-[var(--primary)]"></textarea>
+            </div>
+          </div>
+
+          <!-- Voice Preferences -->
+          <div class="space-y-3 pt-3 border-t border-[var(--card-border)]">
+            <div class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Voice &amp; Live Audio Streaming</div>
+            <div>
+              <label class="block text-xs font-medium mb-1" for="voice-transport-select">Voice Live Transport</label>
+              <select id="voice-transport-select" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs focus:outline-none">
+                <option value="auto">Auto (Gemini Live WS when key/token set, else Browser)</option>
+                <option value="websocket">Gemini Live WebSocket (Real-time 16kHz / 24kHz PCM)</option>
+                <option value="browser">Browser Speech (Web Speech API)</option>
+              </select>
+            </div>
+
+            <div id="live-ws-config-fields" class="space-y-3 p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium mb-1" for="live-auth-mode">WebSocket Auth</label>
+                  <select id="live-auth-mode" class="w-full px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none">
+                    <option value="apiKey">API Key (Uses Gemini key above)</option>
+                    <option value="ephemeralToken">Ephemeral Token (Recommended)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1" for="live-model-select">Live Model</label>
+                  <select id="live-model-select" class="w-full px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none">
+                    <option value="gemini-live-1">gemini-live-1 (Recommended)</option>
+                    <option value="gemini-4-live">gemini-4-live</option>
+                    <option value="gemini-2.5-flash-native-audio-preview-12-2025">gemini-2.5-flash-native-audio</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="live-token-wrap" class="hidden">
+                <label class="block text-xs font-medium mb-1" for="live-token-input">Ephemeral Access Token</label>
+                <input id="live-token-input" type="password" autocomplete="off" placeholder="Short-lived token from your backend..." class="w-full px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div>
+                  <label class="block text-xs font-medium mb-1" for="live-voice-select">Gemini Live Voice</label>
+                  <select id="live-voice-select" class="w-full px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs focus:outline-none">
+                    <option value="">Model Default</option>
+                    <option value="Puck">Puck</option>
+                    <option value="Charon">Charon</option>
+                    <option value="Kore">Kore</option>
+                    <option value="Fenrir">Fenrir</option>
+                    <option value="Aoede">Aoede</option>
+                    <option value="Zephyr">Zephyr</option>
+                  </select>
+                </div>
+                <button id="test-live-ws-btn" type="button" class="px-3 py-2 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-xs font-medium">Test Live WebSocket</button>
+              </div>
+              <p id="live-ws-test-status" class="text-xs text-[var(--muted-foreground)]">Connects via <code class="font-mono">BidiGenerateContent</code> (16 kHz PCM in, 24 kHz PCM out, real-time barge-in &amp; transcripts).</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium mb-1" for="voice-select">Browser Fallback Speaking Voice</label>
+              <select id="voice-select" class="w-full px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs focus:outline-none">
+                <option value="">System Default</option>
+              </select>
+            </div>
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-xs font-medium">Auto-speak responses in Voice Live</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Read AI replies aloud when using Browser Speech mode</div>
+              </div>
+              <input id="auto-speak-toggle" type="checkbox" checked class="w-4 h-4 accent-[var(--primary)]" />
+            </label>
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+              <div>
+                <div class="text-xs font-medium">Keep mic listening after AI finishes</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Hands-free continuous turn-taking</div>
+              </div>
+              <input id="continuous-voice-toggle" type="checkbox" checked class="w-4 h-4 accent-[var(--primary)]" />
+            </label>
+          </div>
+
+          <!-- Data -->
+          <div class="space-y-2.5 pt-3 border-t border-[var(--card-border)]">
+            <div class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Conversations</div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-xs text-[var(--muted-foreground)]">All chats are saved privately in local storage.</span>
+              <button id="clear-all-btn" type="button" class="px-3 py-1.5 rounded-lg btn-danger-outline text-xs font-medium shrink-0">Clear All</button>
+            </div>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t border-[var(--card-border)] flex justify-end gap-2">
+          <button data-close-modal="settings-modal" class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prompt Library Modal -->
+    <div id="prompts-modal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Prompt Library">
+      <div class="w-full max-w-lg max-h-[82vh] flex flex-col rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between">
+          <h2 class="text-[15px] font-semibold">Prompt Library</h2>
+          <button data-close-modal="prompts-modal" class="p-1 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div id="prompts-grid" class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto scroll-thin"></div>
+      </div>
+    </div>
+
+    <!-- Download Apps Modal -->
+    <div id="download-modal" class="hidden fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Download Nova AI">
+      <div class="w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-[var(--card-border)] flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-[15px] font-semibold">Download Nova AI</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Desktop installers, mobile app, and offline web bundle</p>
+          </div>
+          <button data-close-modal="download-modal" class="p-1 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-3 overflow-y-auto scroll-thin">
+          <!-- Instant Offline Web App -->
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-primary-soft text-[var(--primary)] flex items-center justify-center shrink-0">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold">Standalone Web App</span>
+                  <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--success)] font-medium">Ready Now</span>
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Single offline <code class="font-mono">nova-ai.html</code> file — enables direct Gemini API &amp; Live WS in your browser</div>
+              </div>
+            </div>
+            <button id="dl-html-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 shrink-0">Download .html</button>
+          </div>
+
+          <!-- Windows (.exe) -->
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] flex items-center justify-center shrink-0">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.25L21 2.9V11.5H11.5V4.25ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.1L11.5 19.75V12.5Z"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold">Windows Desktop (.exe)</span>
+                    <span id="win-dl-status" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]">Electron Build</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">NSIS installer for Windows 10/11 (x64 &amp; ARM64)</div>
+                </div>
+              </div>
+              <button id="dl-win-btn" type="button" data-copy-cmd="npm run build:win" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] text-xs font-medium shrink-0">Copy .exe Build Cmd</button>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--card-border)] font-mono text-xs text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap">cd nova-ai-app &amp;&amp; npm install &amp;&amp; npm run build:win</div>
+          </div>
+
+          <!-- macOS (.dmg) -->
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] flex items-center justify-center shrink-0">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="12" x="3" y="4" rx="2"/><line x1="2" x2="22" y1="20" y2="20"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold">macOS Desktop (.dmg)</span>
+                    <span id="mac-dl-status" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]">Electron Build</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Disk image for Apple Silicon &amp; Intel Macs (build on macOS or CI)</div>
+                </div>
+              </div>
+              <button id="dl-mac-btn" type="button" data-copy-cmd="npm run build:mac" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] text-xs font-medium shrink-0">Copy .dmg Build Cmd</button>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--card-border)] font-mono text-xs text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap">cd nova-ai-app &amp;&amp; npm install &amp;&amp; npm run build:mac</div>
+          </div>
+
+          <!-- Mobile App (iOS & Android PWA + Capacitor) -->
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] flex items-center justify-center shrink-0">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold">Mobile App (iOS &amp; Android)</span>
+                    <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]">PWA + Capacitor</span>
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Install directly on Home Screen or build native Android <code class="font-mono">.apk</code> / iOS app</div>
+                </div>
+              </div>
+              <button id="dl-mobile-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] text-xs font-medium shrink-0">Install Mobile App</button>
+            </div>
+            <div id="mobile-install-guide" class="hidden text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-2.5 space-y-1">
+              <div><strong>iOS (Safari):</strong> Tap <em>Share</em> &rarr; <em>Add to Home Screen</em>.</div>
+              <div><strong>Android (Chrome):</strong> Tap <em>&#8942; Menu</em> &rarr; <em>Install app</em> / <em>Add to Home screen</em>.</div>
+              <div><strong>Apple App Store:</strong> Requires Apple Developer account + Xcode — see <code class="font-mono">nova-ai-app/APP_STORE_CHECKLIST.md</code>.</div>
+              <div class="pt-1 font-mono text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap">Native APK/iOS: npm run cap:android &nbsp;|&nbsp; npm run cap:ios</div>
+            </div>
+          </div>
+
+          <p class="text-xs text-[var(--muted-foreground)] pt-1">
+            Binary installers (<code class="font-mono">.exe</code>, <code class="font-mono">.dmg</code>, <code class="font-mono">.apk</code>) are compiled from the <code class="font-mono">nova-ai-app/</code> project using Electron Builder, Capacitor, or the included GitHub Actions workflow (<code class="font-mono">.github/workflows/build-apps.yml</code>).
+          </p>
+        </div>
+
+        <div class="px-5 py-3 border-t border-[var(--card-border)] flex justify-end gap-2">
+          <button data-close-modal="download-modal" class="px-4 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] text-xs font-medium hover:opacity-90">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Toast Notification -->
+    <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] px-3.5 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium opacity-0 transition-opacity duration-200 shadow-lg"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. STATE & PERSISTENCE
+      // ============================================================
+      const STORAGE_KEY = 'nova_ai_workspace_v1';
+      const SETTINGS_KEY = 'nova_ai_settings_v1';
+
+      const MODES = {
+        quick:    { label: 'Quick',        systemHint: 'Give concise, direct, well-structured answers like Copilot.' },
+        think:    { label: 'Think Deeper', systemHint: 'Analyze carefully step-by-step before giving a reasoned final answer.' },
+        creative: { label: 'Creative',     systemHint: 'Be imaginative, vivid, and offer fresh, original options.' },
+        coder:    { label: 'Coder',        systemHint: 'Provide clean, production-ready code with minimal fluff. For web apps, give a complete self-contained HTML file.' }
+      };
+
+      const PROMPT_LIBRARY = [
+        { title: 'Pomodoro Timer App', mode: 'coder', desc: 'Complete HTML/CSS/JS timer with live preview', prompt: 'Build a clean, interactive Pomodoro timer app in HTML, CSS, and JS' },
+        { title: 'Daily Focus Todo App', mode: 'coder', desc: 'Self-contained task manager in HTML', prompt: 'Create a minimalist todo list app in a single HTML file' },
+        { title: 'SQL vs NoSQL Deep Dive', mode: 'think', desc: 'Structured comparison with trade-offs', prompt: 'Compare SQL vs NoSQL databases for a real-time chat app' },
+        { title: 'Weekend in Vancouver', mode: 'creative', desc: 'Balanced 3-day itinerary & food spots', prompt: 'Plan a balanced 3-day weekend trip to Vancouver with food spots' },
+        { title: 'Product Launch Email', mode: 'quick', desc: 'Crisp announcement draft with subject lines', prompt: 'Write a concise launch email announcing a new voice-enabled AI assistant' },
+        { title: 'Explain Async / Await', mode: 'quick', desc: 'Clear mental model with Python & JS examples', prompt: 'Explain async and await in JavaScript simply' },
+        { title: 'Binary Search Guide', mode: 'coder', desc: 'Clean Python implementation & complexity', prompt: 'Write a binary search function in Python and explain its time complexity' },
+        { title: 'Quick Math Check', mode: 'quick', desc: 'Exact arithmetic evaluation', prompt: 'Calculate (1850 * 0.13) + 42.50' }
+      ];
+
+      const defaultSettings = {
+        provider: 'local', // 'local' | 'gemini'
+        geminiKey: '',
+        geminiModel: 'gemini-2.5-flash',
+        temperature: 0.7,
+        systemPrompt: '',
+        voiceName: '',
+        autoSpeak: true,
+        continuousVoice: true,
+        voiceTransport: 'auto', // 'auto' | 'websocket' | 'browser'
+        liveAuthMode: 'apiKey', // 'apiKey' | 'ephemeralToken'
+        liveToken: '',
+        liveModel: 'gemini-live-1',
+        liveVoice: '',
+        mode: 'quick'
+      };
+
+      let settings = loadJSON(SETTINGS_KEY, defaultSettings);
+      settings = { ...defaultSettings, ...settings };
+
+      let conversations = loadJSON(STORAGE_KEY, []);
+      if (!Array.isArray(conversations)) conversations = [];
+
+      let activeChatId = null;
+      let pendingAttachments = [];
+      let isStreaming = false;
+      let streamController = null;
+      let canvasState = { code: '', lang: 'html', title: 'Canvas', tab: 'preview' };
+      let codeBlockRegistry = []; // stores raw code blocks per render for copy/canvas
+
+      // Voice Live state
+      let voiceOpen = false;
+      let voiceState = 'idle'; // idle | listening | thinking | speaking | muted | unavailable | connecting
+      let activeVoiceTransport = 'browser'; // 'browser' | 'websocket'
+      let voiceCaptions = true;
+      let micMuted = false;
+      let recognition = null;
+      let dictateRecognition = null;
+      let audioCtx = null;
+      let analyser = null;
+      let micStream = null;
+      let audioLevel = 0;
+      let orbRaf = null;
+      let orbPhase = 0;
+      let activeSpeechBtn = null;
+
+      // Gemini Live WebSocket (BidiGenerateContent) state
+      let liveWs = null;
+      let liveSetupDone = false;
+      let liveCaptureCtx = null;
+      let liveCaptureNode = null;
+      let liveWorkletUrl = null;
+      let liveMicStream = null;
+      let liveMicRms = 0;
+      let livePlayCtx = null;
+      let liveOutAnalyser = null;
+      let liveNextPlayTime = 0;
+      let liveActiveSources = new Set();
+      let liveUserTurnBuf = '';
+      let liveModelTurnBuf = '';
+      let liveChatId = null;
+      let liveActivityTimer = null;
+      let liveLastActivityAt = 0;
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+      function saveConversations() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations.slice(0, 50))); } catch {}
+      }
+      function saveSettings() {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+      }
+
+      // ============================================================
+      // 2. DOM REFERENCES
+      // ============================================================
+      const $ = (id) => document.getElementById(id);
+      const sidebar = $('sidebar');
+      const sidebarScrim = $('sidebar-scrim');
+      const chatList = $('chat-list');
+      const chatSearch = $('chat-search');
+      const modeBtn = $('mode-btn');
+      const modeMenu = $('mode-menu');
+      const modeLabel = $('mode-label');
+      const engineBadge = $('engine-badge');
+      const footerEngineNote = $('footer-engine-note');
+      const welcomeView = $('welcome-view');
+      const welcomeGreeting = $('welcome-greeting');
+      const messagesScroll = $('messages-scroll');
+      const messagesList = $('messages-list');
+      const composerInput = $('composer-input');
+      const attachmentBar = $('attachment-bar');
+      const fileInput = $('file-input');
+      const dictateBtn = $('dictate-btn');
+      const composerStatus = $('composer-status');
+      const primaryActionBtn = $('primary-action-btn');
+      const iconWave = $('icon-wave');
+      const iconSend = $('icon-send');
+      const stopBtn = $('stop-btn');
+
+      // Canvas
+      const canvasPanel = $('canvas-panel');
+      const toggleCanvasBtn = $('toggle-canvas-btn');
+      const canvasTitle = $('canvas-title');
+      const canvasLang = $('canvas-lang');
+      const canvasIframe = $('canvas-iframe');
+      const canvasMdPreview = $('canvas-md-preview');
+      const canvasEditor = $('canvas-editor');
+      const canvasTabPreview = $('canvas-tab-preview');
+      const canvasTabCode = $('canvas-tab-code');
+
+      // Voice Live
+      const voiceOverlay = $('voice-overlay');
+      const voiceCanvas = $('voice-canvas');
+      const voiceCtx = voiceCanvas.getContext('2d');
+      const voiceStateLabel = $('voice-state-label');
+      const voiceSublabel = $('voice-sublabel');
+      const voiceCaptionText = $('voice-caption-text');
+      const voiceCaptionsBox = $('voice-captions-box');
+      const voiceCaptionsToggle = $('voice-captions-toggle');
+      const voiceModeChip = $('voice-mode-chip');
+      const voiceTransportBadge = $('voice-transport-badge');
+      const voiceRateSelect = $('voice-rate-select');
+      const voiceMicOn = $('voice-mic-on');
+      const voiceMicOff = $('voice-mic-off');
+      const voiceFallbackChips = $('voice-fallback-chips');
+
+      // ============================================================
+      // 3. UTILITIES & MARKDOWN RENDERER
+      // ============================================================
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, duration = 2200) {
+        const toast = $('toast');
+        toast.textContent = msg;
+        toast.style.opacity = '1';
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { toast.style.opacity = '0'; }, duration);
+      }
+
+      function getGreeting() {
+        const h = new Date().getHours();
+        if (h < 12) return 'Good morning — what are we building?';
+        if (h < 17) return 'Good afternoon — how can I help?';
+        return 'Good evening — what’s on your mind?';
+      }
+
+      function highlightCode(code, lang) {
+        const escaped = escapeHTML(code);
+        const l = (lang || '').toLowerCase();
+        if (l === 'html' || l === 'xml' || l === 'svg') {
+          return escaped
+            .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="tok-com">$1</span>')
+            .replace(/(&lt;\/?[a-zA-Z0-9-]+)/g, '<span class="tok-tag">$1</span>')
+            .replace(/(&quot;[^&]*?&quot;)/g, '<span class="tok-str">$1</span>');
+        }
+        // Single-pass tokenizer avoids re-matching spans injected earlier
+        const kwSet = new Set([
+          'const','let','var','function','return','async','await','if','else','for','while',
+          'switch','case','break','try','catch','finally','new','class','extends','import',
+          'export','from','default','true','false','null','undefined','def','elif','lambda',
+          'with','as','pass','None','True','False','and','or','not','in','is','SELECT','FROM',
+          'WHERE','INSERT','INTO','UPDATE','DELETE','JOIN','ON','GROUP','BY','ORDER','LIMIT',
+          'CREATE','TABLE','PRIMARY','KEY','REFERENCES'
+        ]);
+        const tokenRe = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*|&quot;(?:\\.|[^&]|&(?!quot;))*&quot;|&#39;(?:\\.|[^&]|&(?!#39;))*&#39;|`[^`]*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+        return escaped.replace(tokenRe, (m) => {
+          if (m.startsWith('//') || m.startsWith('/*') || (m.startsWith('#') && (l === 'python' || l === 'py' || l === 'bash' || l === 'sh'))) {
+            return `<span class="tok-com">${m}</span>`;
+          }
+          if (m.startsWith('&quot;') || m.startsWith('&#39;') || m.startsWith('`')) {
+            return `<span class="tok-str">${m}</span>`;
+          }
+          if (/^\d/.test(m)) return `<span class="tok-num">${m}</span>`;
+          if (kwSet.has(m)) return `<span class="tok-kw">${m}</span>`;
+          return m;
+        });
+      }
+
+      function renderMarkdown(mdText, msgId = '') {
+        if (!mdText) return '';
+        const blocks = [];
+        // Extract fenced code blocks safely (including unclosed block during streaming)
+        const src = String(mdText).replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)(```|$)/g, (_, lang, code) => {
+          const cleanCode = code.replace(/\n$/, '');
+          const cleanLang = (lang || 'text').toLowerCase();
+          const idx = codeBlockRegistry.length;
+          codeBlockRegistry.push({ code: cleanCode, lang: cleanLang, msgId });
+          const canPreview = ['html', 'svg', 'markdown', 'md'].includes(cleanLang);
+          const token = `%%CODEBLOCK_${blocks.length}%%`;
+          blocks.push(
+            `<div class="my-3 rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden not-prose">` +
+              `<div class="flex items-center justify-between px-3 py-1.5 bg-sec-soft border-b border-[var(--card-border)] text-xs">` +
+                `<span class="font-mono text-[var(--muted-foreground)]">${escapeHTML(cleanLang)}</span>` +
+                `<div class="flex items-center gap-1">` +
+                  (canPreview
+                    ? `<button type="button" data-open-canvas="${idx}" class="px-2 py-0.5 rounded hover:bg-[var(--card)] text-[var(--foreground)] font-medium transition-colors">Preview</button>`
+                    : `<button type="button" data-open-canvas="${idx}" class="px-2 py-0.5 rounded hover:bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">Canvas</button>`) +
+                  `<button type="button" data-copy-code="${idx}" class="px-2 py-0.5 rounded hover:bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors">Copy</button>` +
+                `</div>` +
+              `</div>` +
+              `<pre class="p-3.5 overflow-x-auto scroll-thin text-xs leading-relaxed font-mono text-[var(--code-foreground)]"><code>${highlightCode(cleanCode, cleanLang)}</code></pre>` +
+            `</div>`
+          );
+          return token;
+        });
+
+        const lines = src.split('\n');
+        let html = '';
+        let inUl = false;
+        let inOl = false;
+        let tableBuf = [];
+
+        function closeLists() {
+          if (inUl) { html += '</ul>'; inUl = false; }
+          if (inOl) { html += '</ol>'; inOl = false; }
+        }
+        function flushTable() {
+          if (tableBuf.length < 2) {
+            tableBuf.forEach(r => { html += `<p>${formatInline(r)}</p>`; });
+            tableBuf = [];
+            return;
+          }
+          const parseRow = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+          const headers = parseRow(tableBuf[0]);
+          const startIdx = /^[\s|:-]+$/.test(tableBuf[1]) ? 2 : 1;
+          html += '<div class="overflow-x-auto scroll-thin"><table><thead><tr>' +
+            headers.map(h => `<th>${formatInline(h)}</th>`).join('') +
+            '</tr></thead><tbody>';
+          for (let i = startIdx; i < tableBuf.length; i++) {
+            const cells = parseRow(tableBuf[i]);
+            html += '<tr>' + cells.map(c => `<td>${formatInline(c)}</td>`).join('') + '</tr>';
+          }
+          html += '</tbody></table></div>';
+          tableBuf = [];
+        }
+
+        function formatInline(text) {
+          let t = escapeHTML(text);
+          t = t.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+          t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          t = t.replace(/(^|\s)\*([^*\n]+)\*(?=\s|$|[.,!?;:])/g, '$1<em>$2</em>');
+          t = t.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+          return t;
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const raw = lines[i];
+          const trimmed = raw.trim();
+
+          if (/^%%CODEBLOCK_\d+%%$/.test(trimmed)) {
+            closeLists();
+            flushTable();
+            const bIdx = Number(trimmed.match(/\d+/)[0]);
+            html += blocks[bIdx];
+            continue;
+          }
+          if (trimmed.includes('|') && /^\|?.+\|.+\|?$/.test(trimmed)) {
+            closeLists();
+            tableBuf.push(trimmed);
+            continue;
+          } else if (tableBuf.length) {
+            flushTable();
+          }
+
+          if (!trimmed) {
+            closeLists();
+            continue;
+          }
+          if (/^---+$/.test(trimmed)) {
+            closeLists();
+            html += '<hr />';
+            continue;
+          }
+          const hMatch = trimmed.match(/^(#{1,3})\s+(.*)$/);
+          if (hMatch) {
+            closeLists();
+            const lvl = hMatch[1].length;
+            html += `<h${lvl}>${formatInline(hMatch[2])}</h${lvl}>`;
+            continue;
+          }
+          const bqMatch = trimmed.match(/^>\s?(.*)$/);
+          if (bqMatch) {
+            closeLists();
+            html += `<blockquote>${formatInline(bqMatch[1])}</blockquote>`;
+            continue;
+          }
+          const ulMatch = trimmed.match(/^[-*]\s+(.*)$/);
+          if (ulMatch) {
+            if (inOl) { html += '</ol>'; inOl = false; }
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += `<li>${formatInline(ulMatch[1])}</li>`;
+            continue;
+          }
+          const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+          if (olMatch) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            if (!inOl) { html += '<ol>'; inOl = true; }
+            html += `<li>${formatInline(olMatch[1])}</li>`;
+            continue;
+          }
+          closeLists();
+          html += `<p>${formatInline(raw)}</p>`;
+        }
+        closeLists();
+        if (tableBuf.length) flushTable();
+        return html;
+      }
+
+      // Strip markdown for natural TTS voice output
+      function toSpeakableText(md) {
+        return String(md || '')
+          .replace(/```[\s\S]*?```/g, ' I have included a code example on screen. ')
+          .replace(/`([^`]+)`/g, '$1')
+          .replace(/[#>*_~]/g, '')
+          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+          .replace(/\|/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      // ============================================================
+      // 4. CONVERSATION MANAGEMENT
+      // ============================================================
+      function getActiveChat() {
+        return conversations.find(c => c.id === activeChatId) || null;
+      }
+
+      function createChat(initialTitle = 'New chat') {
+        const chat = {
+          id: uid(),
+          title: initialTitle,
+          updatedAt: Date.now(),
+          mode: settings.mode,
+          messages: []
+        };
+        conversations.unshift(chat);
+        activeChatId = chat.id;
+        saveConversations();
+        renderSidebar();
+        return chat;
+      }
+
+      function startNewChat() {
+        stopGeneration();
+        activeChatId = null;
+        pendingAttachments = [];
+        renderAttachments();
+        renderMessages();
+        renderSidebar();
+        closeSidebarMobile();
+        composerInput.focus();
+      }
+
+      function renderSidebar() {
+        const q = (chatSearch.value || '').trim().toLowerCase();
+        const filtered = conversations.filter(c =>
+          !q || c.title.toLowerCase().includes(q) ||
+          c.messages.some(m => (m.text || '').toLowerCase().includes(q))
+        );
+
+        if (!filtered.length) {
+          chatList.innerHTML = `<div class="px-3 py-6 text-center text-xs text-[var(--muted-foreground)]">${q ? 'No matching chats' : 'Your conversations will appear here.'}</div>`;
+          return;
+        }
+
+        const startOfToday = new Date();
+        startOfToday.setHours(0, 0, 0, 0);
+        const today = [];
+        const older = [];
+        filtered.forEach(c => {
+          if (c.updatedAt >= startOfToday.getTime()) today.push(c);
+          else older.push(c);
+        });
+
+        const groupHTML = (label, items) => {
+          if (!items.length) return '';
+          return `<div>
+            <div class="px-2.5 pb-1 text-xs font-medium text-[var(--muted-foreground)]">${label}</div>
+            <div class="space-y-0.5">
+              ${items.map(c => {
+                const isActive = c.id === activeChatId;
+                return `<div class="group flex items-center gap-1 rounded-lg px-2 py-1.5 transition-colors ${isActive ? 'bg-[var(--secondary)] text-[var(--foreground)] font-medium' : 'text-[var(--foreground)] hover-sec-soft'}">
+                  <button type="button" data-select-chat="${c.id}" class="flex-1 text-left truncate text-xs py-0.5">${escapeHTML(c.title)}</button>
+                  <button type="button" data-delete-chat="${c.id}" class="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded hover:bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--error)] transition-all" title="Delete chat" aria-label="Delete chat">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>`;
+        };
+
+        chatList.innerHTML = groupHTML('Today', today) + groupHTML('Previous', older);
+      }
+
+      // ============================================================
+      // 5. MESSAGE RENDERING
+      // ============================================================
+      function renderMessages() {
+        codeBlockRegistry = [];
+        const chat = getActiveChat();
+        if (!chat || !chat.messages.length) {
+          welcomeView.classList.remove('hidden');
+          messagesList.classList.add('hidden');
+          messagesList.innerHTML = '';
+          welcomeGreeting.textContent = getGreeting();
+          return;
+        }
+        welcomeView.classList.add('hidden');
+        messagesList.classList.remove('hidden');
+
+        messagesList.innerHTML = chat.messages.map((m, idx) => {
+          if (m.role === 'user') {
+            const attachHTML = (m.attachments && m.attachments.length)
+              ? `<div class="flex flex-wrap justify-end gap-1.5 mb-1.5">
+                  ${m.attachments.map(a => a.kind === 'image' && a.dataUrl
+                    ? `<img src="${a.dataUrl}" alt="${escapeHTML(a.name)}" class="h-24 w-auto rounded-lg border border-[var(--border)] object-cover" />`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[var(--secondary)] text-xs text-[var(--foreground)]">${escapeHTML(a.name)}</span>`
+                  ).join('')}
+                </div>`
+              : '';
+            return `<article class="msg-enter flex flex-col items-end">
+              ${attachHTML}
+              <div class="max-w-[85%] sm:max-w-[78%] rounded-2xl rounded-tr-md bg-[var(--secondary)] text-[var(--foreground)] px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words">${escapeHTML(m.text)}</div>
+              ${m.viaVoice ? `<span class="text-xs text-[var(--muted-foreground)] mt-1 pr-1">Spoken via Voice Live</span>` : ''}
+            </article>`;
+          }
+
+          const isLast = idx === chat.messages.length - 1;
+          const streamingClass = m.streaming ? 'stream-cursor' : '';
+          const thinkingHTML = m.thinking
+            ? `<details class="mb-2.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)]" ${m.streaming && !m.text ? 'open' : ''}>
+                <summary class="px-3 py-2 flex items-center gap-2 text-xs font-medium text-[var(--muted-foreground)] cursor-pointer select-none">
+                  <svg class="chev transition-transform duration-150 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                  <span>${m.streaming && !m.text ? 'Thinking...' : 'Thought process'}</span>
+                </summary>
+                <div class="px-3.5 pb-3 pt-1 text-xs leading-relaxed text-[var(--muted-foreground)] whitespace-pre-wrap border-t border-[var(--card-border)]">${escapeHTML(m.thinking)}</div>
+              </details>`
+            : '';
+
+          const bodyHTML = (!m.text && m.streaming)
+            ? `<div class="flex items-center gap-1.5 py-2"><span class="typing-dot w-1.5 h-1.5 rounded-full bg-[var(--muted-foreground)]"></span><span class="typing-dot w-1.5 h-1.5 rounded-full bg-[var(--muted-foreground)]"></span><span class="typing-dot w-1.5 h-1.5 rounded-full bg-[var(--muted-foreground)]"></span></div>`
+            : `<div class="prose-nova text-sm break-words ${streamingClass}">${renderMarkdown(m.text, m.id)}</div>`;
+
+          const actionsHTML = m.streaming ? '' : `
+            <div class="flex items-center gap-1 mt-2 text-[var(--muted-foreground)]">
+              <button type="button" data-copy-msg="${m.id}" class="p-1.5 rounded-lg hover:bg-[var(--secondary)] hover:text-[var(--foreground)] transition-colors" title="Copy response" aria-label="Copy response">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              </button>
+              <button type="button" data-speak-msg="${m.id}" class="p-1.5 rounded-lg hover:bg-[var(--secondary)] hover:text-[var(--foreground)] transition-colors" title="Read aloud" aria-label="Read aloud">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </button>
+              ${isLast ? `<button type="button" data-regen-msg="${m.id}" class="p-1.5 rounded-lg hover:bg-[var(--secondary)] hover:text-[var(--foreground)] transition-colors" title="Regenerate" aria-label="Regenerate">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>` : ''}
+              <button type="button" data-rate="${m.id}:up" class="p-1.5 rounded-lg hover:bg-[var(--secondary)] transition-colors ${m.rating === 'up' ? 'text-[var(--primary)]' : 'hover:text-[var(--foreground)]'}" title="Helpful" aria-label="Thumbs up">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="${m.rating === 'up' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+              </button>
+              <button type="button" data-rate="${m.id}:down" class="p-1.5 rounded-lg hover:bg-[var(--secondary)] transition-colors ${m.rating === 'down' ? 'text-[var(--error)]' : 'hover:text-[var(--foreground)]'}" title="Not helpful" aria-label="Thumbs down">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="${m.rating === 'down' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
+              </button>
+              ${m.sourceLabel ? `<span class="text-xs pl-1.5 opacity-80">${escapeHTML(m.sourceLabel)}</span>` : ''}
+            </div>
+          `;
+
+          const followUpsHTML = (!m.streaming && isLast && m.followUps && m.followUps.length)
+            ? `<div class="flex flex-wrap gap-1.5 mt-3">
+                ${m.followUps.map(q => `<button type="button" data-followup="${escapeHTML(q)}" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] hover-border-primary text-xs text-[var(--foreground)] transition-colors text-left">${escapeHTML(q)}</button>`).join('')}
+              </div>`
+            : '';
+
+          return `<article class="msg-enter flex gap-3 items-start" data-msg-id="${m.id}">
+            <div class="w-7 h-7 rounded-lg bg-primary-soft text-[var(--primary)] flex items-center justify-center shrink-0 mt-0.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              ${thinkingHTML}
+              ${bodyHTML}
+              ${actionsHTML}
+              ${followUpsHTML}
+            </div>
+          </article>`;
+        }).join('');
+
+        messagesScroll.scrollTop = messagesScroll.scrollHeight;
+      }
+
+      // ============================================================
+      // 6. SAFE BUILT-IN MATH & INTELLIGENCE ENGINE
+      // ============================================================
+      function trySafeMath(input) {
+        const cleaned = input
+          .toLowerCase()
+          .replace(/^(what is|what's|calculate|compute|solve|eval|evaluate)\s+/i, '')
+          .replace(/[?=]/g, '')
+          .trim();
+
+        // Handle "X% of Y"
+        const pct = cleaned.match(/^(-?\d+(?:\.\d+)?)\s*%\s*of\s*(-?\d+(?:\.\d+)?)$/);
+        if (pct) {
+          const val = (Number(pct[1]) / 100) * Number(pct[2]);
+          return { expr: `${pct[1]}% of ${pct[2]}`, result: Number(val.toFixed(6)) };
+        }
+        // Handle strictly arithmetic characters only (no eval of arbitrary JS!)
+        if (/^[\d\s+\-*/().%^]+$/.test(cleaned) && /\d/.test(cleaned) && /[+\-*/^%]/.test(cleaned)) {
+          try {
+            const safeExpr = cleaned.replace(/\^/g, '**');
+            const fn = new Function(`"use strict"; return (${safeExpr});`);
+            const res = fn();
+            if (typeof res === 'number' && Number.isFinite(res)) {
+              return { expr: cleaned, result: Number(res.toFixed(6)) };
+            }
+          } catch {}
+        }
+        return null;
+      }
+
+      function generateLocalResponse(prompt, mode, attachments = [], history = []) {
+        const lower = prompt.toLowerCase().trim();
+
+        // 1. Safe Math
+        const math = trySafeMath(prompt);
+        if (math) {
+          return {
+            thinking: mode === 'think' ? `1. Parsed arithmetic expression: \`${math.expr}\`\n2. Applied standard operator precedence.\n3. Verified finite numeric output.` : '',
+            text: `**${math.expr} = ${math.result.toLocaleString()}**`,
+            followUps: [`Divide ${math.result} by 12`, `What is 15% of ${math.result}?`]
+          };
+        }
+
+        // 2. Attachments context
+        if (attachments.length) {
+          const textAtt = attachments.filter(a => a.kind === 'text');
+          const imgAtt = attachments.filter(a => a.kind === 'image');
+          if (textAtt.length) {
+            const file = textAtt[0];
+            const lines = file.content.split(/\r?\n/);
+            const words = file.content.trim().split(/\s+/).filter(Boolean).length;
+            const preview = lines.slice(0, 8).join('\n');
+            return {
+              thinking: mode === 'think' ? `1. Loaded attached text file \`${file.name}\` (${words} words, ${lines.length} lines).\n2. Extracted structural preview and key stats.\n3. Ready to transform, review, or refactor on request.` : '',
+              text: `I read **${file.name}** (**${words} words**, **${lines.length} lines**).\n\nHere is a quick preview of the opening section:\n\`\`\`${file.name.split('.').pop() || 'txt'}\n${preview}\n\`\`\`\n\nWhat would you like me to do with it? I can summarize key takeaways, find bugs, rewrite sections, or convert it to another format.`,
+              followUps: [`Summarize ${file.name} in 3 bullets`, `Review ${file.name} for improvements`]
+            };
+          }
+          if (imgAtt.length) {
+            return {
+              thinking: '',
+              text: `I received your image **${imgAtt[0].name}**! While the built-in offline engine can't visually inspect pixels yet, you can connect a **Gemini API key** in **Settings** to analyze images, screenshots, diagrams, and charts with Gemini multimodal vision.`,
+              followUps: ['How do I add a Gemini API key?', 'Switch to Voice Live mode']
+            };
+          }
+        }
+
+        // 3. Pomodoro Timer (live HTML Canvas app!)
+        if (lower.includes('pomodoro')) {
+          const htmlApp = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pomodoro Timer</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f7fa; color: #18202c; }
+  .card { width: 320px; background: #fff; padding: 28px; border-radius: 20px; box-shadow: 0 12px 32px rgba(15,23,42,.08); text-align: center; }
+  .tabs { display: flex; gap: 6px; background: #eef2f6; padding: 4px; border-radius: 12px; margin-bottom: 24px; }
+  .tabs button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 9px; cursor: pointer; font-weight: 600; font-size: 13px; color: #526072; }
+  .tabs button.active { background: #fff; color: #18202c; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .time { font-size: 56px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; margin: 10px 0 22px; }
+  .bar { height: 6px; background: #eef2f6; border-radius: 99px; overflow: hidden; margin-bottom: 22px; }
+  .fill { height: 100%; background: #2563eb; width: 100%; transition: width .35s linear; }
+  .actions { display: flex; gap: 10px; justify-content: center; }
+  .btn { border: 0; padding: 11px 22px; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .primary { background: #2563eb; color: #fff; }
+  .secondary { background: #eef2f6; color: #18202c; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="tabs">
+      <button class="active" onclick="setMode(25, this)">Focus</button>
+      <button onclick="setMode(5, this)">Short</button>
+      <button onclick="setMode(15, this)">Long</button>
+    </div>
+    <div class="time" id="t">25:00</div>
+    <div class="bar"><div class="fill" id="f"></div></div>
+    <div class="actions">
+      <button class="btn primary" id="toggle" onclick="toggleTimer()">Start</button>
+      <button class="btn secondary" onclick="resetTimer()">Reset</button>
+    </div>
+  </div>
+  <script>
+    let total = 1500, left = 1500, timer = null;
+    const tEl = document.getElementById('t'), fEl = document.getElementById('f'), btn = document.getElementById('toggle');
+    function render() {
+      const m = String(Math.floor(left / 60)).padStart(2, '0');
+      const s = String(left % 60).padStart(2, '0');
+      tEl.textContent = m + ':' + s;
+      fEl.style.width = ((left / total) * 100) + '%';
+    }
+    function setMode(mins, el) {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      clearInterval(timer); timer = null; btn.textContent = 'Start';
+      total = left = mins * 60; render();
+    }
+    function toggleTimer() {
+      if (timer) { clearInterval(timer); timer = null; btn.textContent = 'Resume'; return; }
+      btn.textContent = 'Pause';
+      timer = setInterval(() => {
+        if (left > 0) { left--; render(); }
+        else { clearInterval(timer); timer = null; btn.textContent = 'Done'; }
+      }, 1000);
+    }
+    function resetTimer() { clearInterval(timer); timer = null; left = total; btn.textContent = 'Start'; render(); }
+    render();
+  <\/script>
+</body>
+</html>`;
+          return {
+            thinking: mode === 'think' || mode === 'coder' ? '1. Designed a clean single-file Pomodoro app with Focus (25m), Short Break (5m), and Long Break (15m) presets.\n2. Used `tabular-nums` so countdown digits never jitter.\n3. Included a visual progress bar and start/pause/reset state handling.' : '',
+            text: `Here is a clean, self-contained **Pomodoro Timer** you can run right inside the **Preview** pane (click **Preview** on the code block below):\n\n\`\`\`html\n${htmlApp}\n\`\`\`\n\n### Highlights\n- Switch seamlessly between **Focus (25m)**, **Short (5m)**, and **Long (15m)** breaks.\n- Smooth progress bar and non-jittering numeric countdown.\n- Zero dependencies — download straight from Canvas and open in any browser.`,
+            followUps: ['Add a task label input to the timer', 'Make a minimalist todo list app too']
+          };
+        }
+
+        // 4. Todo list HTML app
+        if (lower.includes('todo') || lower.includes('task list')) {
+          const todoApp = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>Focus Tasks</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; min-height: 100vh; background: #f6f7f9; color: #17202e; padding: 36px 16px; display: flex; justify-content: center; }
+  .wrap { width: 100%; max-width: 400px; background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 10px 28px rgba(15,23,42,.07); height: fit-content; }
+  h1 { font-size: 18px; margin: 0 0 16px; }
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  input[type=text] { flex: 1; padding: 10px 12px; border: 1px solid #d5dbe3; border-radius: 10px; font-size: 14px; }
+  button.add { border: 0; background: #2563eb; color: #fff; border-radius: 10px; padding: 0 16px; font-weight: 600; cursor: pointer; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #f8fafc; border-radius: 10px; font-size: 14px; }
+  li.done span { text-decoration: line-through; color: #64748b; }
+  li button { margin-left: auto; border: 0; background: transparent; color: #94a3b8; cursor: pointer; font-size: 16px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Focus Tasks</h1>
+    <form id="f"><input id="i" type="text" placeholder="Add a task..." required /><button class="add">Add</button></form>
+    <ul id="list"></ul>
+  </div>
+  <script>
+    const tasks = [{ text: 'Review project roadmap', done: false }, { text: 'Test Voice Live mode', done: true }];
+    const list = document.getElementById('list');
+    function draw() {
+      list.innerHTML = tasks.map((t, idx) =>
+        '<li class="' + (t.done ? 'done' : '') + '"><input type="checkbox" ' + (t.done ? 'checked' : '') +
+        ' onchange="toggle(' + idx + ')" /><span>' + t.text.replace(/</g,'&lt;') + '</span><button onclick="del(' + idx + ')">×</button></li>'
+      ).join('');
+    }
+    window.toggle = (i) => { tasks[i].done = !tasks[i].done; draw(); };
+    window.del = (i) => { tasks.splice(i, 1); draw(); };
+    document.getElementById('f').onsubmit = (e) => {
+      e.preventDefault(); const inp = document.getElementById('i');
+      if (inp.value.trim()) { tasks.unshift({ text: inp.value.trim(), done: false }); inp.value = ''; draw(); }
+    };
+    draw();
+  <\/script>
+</body>
+</html>`;
+          return {
+            thinking: mode === 'think' ? '1. Structured an in-memory task store with add, toggle complete, and delete actions.\n2. Kept styling calm and responsive for desktop and mobile previews.' : '',
+            text: `Here is a crisp **Focus Tasks** app. Click **Preview** to interact with it directly:\n\n\`\`\`html\n${todoApp}\n\`\`\``,
+            followUps: ['Build a Pomodoro timer to pair with it', 'Add dark mode support']
+          };
+        }
+
+        // 5. SQL vs NoSQL
+        if (lower.includes('sql') && lower.includes('nosql')) {
+          return {
+            thinking: mode === 'think' ? '1. Evaluated chat workloads: high write throughput, ordered message timelines, presence/read receipts, and user/channel relationships.\n2. Compared relational consistency (Postgres) against document/wide-column horizontal scale (MongoDB, Cassandra/DynamoDB).\n3. Synthesized a pragmatic recommendation based on expected scale.' : '',
+            text: `For a **real-time chat app**, both SQL and NoSQL work well—the right choice depends on your access patterns and scale:\n\n| Dimension | SQL (e.g. PostgreSQL) | NoSQL (e.g. DynamoDB / MongoDB) |\n|---|---|---|\n| **Relationships** | Excellent for users, workspaces, roles & permissions | Requires denormalization / duplicate references |\n| **Write Scale** | Strong up to tens of thousands of msg/s with partitioning | Built for massive horizontal write scale out of the box |\n| **Message Ordering** | Simple composite index \`(room_id, created_at DESC)\` | Natural fit with partition key \`room_id\` + sort key \`timestamp\` |\n| **Search & Analytics** | Rich ad-hoc queries & joins immediately | Typically needs a secondary search engine (OpenSearch) |\n\n### Pragmatic Recommendation\nStart with **PostgreSQL** (with indexed \`(room_id, id)\` pagination) — it simplifies billing, auth, permissions, and threads. Move hot message history to a partitioned table or **DynamoDB/Cassandra** only once single-cluster write throughput becomes a real bottleneck.`,
+            followUps: ['Show me the ideal Postgres schema for chat messages', 'How should WebSocket presence work?']
+          };
+        }
+
+        // 6. Postgres schema follow-up
+        if (lower.includes('schema') && (lower.includes('postgres') || lower.includes('chat'))) {
+          return {
+            thinking: '',
+            text: `Here is a clean, production-ready **PostgreSQL** schema for a real-time chat app:\n\n\`\`\`sql\nCREATE TABLE rooms (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  name TEXT,\n  is_direct BOOLEAN NOT NULL DEFAULT false,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\nCREATE TABLE messages (\n  id BIGSERIAL PRIMARY KEY,\n  room_id UUID NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,\n  sender_id UUID NOT NULL,\n  body TEXT NOT NULL,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT now()\n);\n\n-- Fast cursor pagination for latest messages in a room\nCREATE INDEX idx_messages_room_timeline\n  ON messages (room_id, id DESC);\n\`\`\``,
+            followUps: ['Add read receipts to this schema', 'Explain cursor vs offset pagination']
+          };
+        }
+
+        // 7. Vancouver / Weekend trip itinerary
+        if (lower.includes('vancouver') || (lower.includes('weekend') && lower.includes('trip'))) {
+          return {
+            thinking: mode === 'think' ? '1. Grouped neighborhoods geographically (Downtown/Stanley Park, Granville Island/Kits, Gastown/Mount Pleasant) to minimize transit time.\n2. Balanced outdoor scenery, coffee/food stops, and relaxed evening energy.' : '',
+            text: `Here is a balanced **3-Day Weekend Itinerary for Vancouver**:\n\n### Day 1 — Seawall, Nature & Downtown\n- **Morning:** Grab espresso & pastries at *Revolver* (Gastown), then walk or cycle the **Stanley Park Seawall**.\n- **Lunch:** Quick seafood tacos or chowder near Coal Harbour.\n- **Afternoon:** Explore the **Vancouver Art Gallery** or stroll Robson Street.\n- **Dinner:** Pacific Northwest plates in Yaletown (try *Blue Water Cafe* for seafood or *Miku* for aburi sushi).\n\n### Day 2 — Markets, Beaches & Local Eats\n- **Morning:** Hop the Aquabus to **Granville Island Public Market** for fresh fruit, baked goods, and artisan shops.\n- **Afternoon:** Relax at **Kitsilano Beach** or explore West 4th Avenue boutiques.\n- **Evening:** Craft ramen on Denman Street or sunset views from **English Bay**.\n\n### Day 3 — North Shore & Creative Neighborhoods\n- **Morning:** Take the SeaBus to **Lonsdale Quay**, then visit **Capilano Suspension Bridge** or Lynn Canyon (free alternative!).\n- **Afternoon:** Head to **Mount Pleasant / Main Street** for independent shops, murals, and local breweries.\n- **Farewell Bite:** Wood-fired pizza or handmade pasta before heading out.`,
+            followUps: ['Make a rainy-day version of this plan', 'Estimate a realistic budget per person']
+          };
+        }
+
+        // 8. Async / Await explanation
+        if (lower.includes('async') && lower.includes('await')) {
+          return {
+            thinking: mode === 'think' ? '1. Framed async/await as readable syntax over Promises.\n2. Included a minimal fetch example with error handling.' : '',
+            text: `**\`async\` and \`await\`** let you write asynchronous JavaScript that reads like normal step-by-step code—without nested \`.then()\` callbacks.\n\n- Mark a function with **\`async\`** so it always returns a Promise.\n- Inside it, use **\`await\`** to pause *that function* (not the whole browser!) until a Promise resolves.\n- Wrap calls in **\`try / catch\`** to handle errors cleanly.\n\n\`\`\`js\nasync function loadUser(id) {\n  try {\n    const res = await fetch(\`/api/users/\${id}\`);\n    if (!res.ok) throw new Error('Request failed');\n    return await res.json();\n  } catch (err) {\n    console.error('Could not load user:', err.message);\n    return null;\n  }\n}\n\`\`\`\n\n> **Pro tip:** When two requests don't depend on each other, run them together with \`Promise.all([reqA, reqB])\` instead of awaiting them one by one.`,
+            followUps: ['Show how Promise.all improves speed', 'Explain event loop in 3 bullets']
+          };
+        }
+
+        // 9. Binary search Python
+        if (lower.includes('binary search')) {
+          return {
+            thinking: '',
+            text: `Here is an iterative **binary search** in Python:\n\n\`\`\`python\ndef binary_search(nums: list[int], target: int) -> int:\n    left, right = 0, len(nums) - 1\n    while left <= right:\n        mid = left + (right - left) // 2\n        if nums[mid] == target:\n            return mid\n        elif nums[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n\`\`\`\n\n- **Time complexity:** \`O(log n)\` — cuts the remaining search range in half each step.\n- **Space complexity:** \`O(1)\` — uses only three integer pointers.\n- **Precondition:** \`nums\` must already be sorted.`,
+            followUps: ['Write a recursive version', 'How do I handle duplicate targets?']
+          };
+        }
+
+        // 10. Launch email draft
+        if (lower.includes('email') && (lower.includes('launch') || lower.includes('announce') || lower.includes('assistant'))) {
+          return {
+            thinking: '',
+            text: `**Subject line options:**\n- Meet Nova — chat, code, and talk out loud\n- Your new AI workspace just got a voice\n\n---\n\nHi there,\n\nToday we’re launching **Nova**, a fast AI assistant designed to help you think, build, and communicate without breaking flow.\n\nHere’s what’s new:\n- **Adaptive intelligence:** Switch between *Quick*, *Think Deeper*, *Creative*, and *Coder* modes in one click.\n- **Live Voice Chat:** Talk naturally hands-free with real-time captions and instant interruption.\n- **Interactive Canvas:** Preview generated web apps and drafts right beside your conversation.\n\nTry your first prompt—or tap **Voice Live** to start talking.\n\nBest,\nThe Nova Team`,
+            followUps: ['Make this shorter for a Slack announcement', 'Rewrite in a warmer founder tone']
+          };
+        }
+
+        // 11. Focus tips / productivity
+        if (lower.includes('focus') || lower.includes('productive')) {
+          return {
+            thinking: '',
+            text: `Three simple ways to protect your focus today:\n\n1. **Pick one anchor task.** Choose the single most meaningful outcome and give it the first 45 uninterrupted minutes.\n2. **Work in timed sprints.** Try 25 minutes on, 5 minutes off — it lowers the friction to starting.\n3. **Close notification loops.** Silence non-urgent pings and keep a scratchpad nearby to park random thoughts for later.`,
+            followUps: ['Build a Pomodoro timer app for me', 'Plan my afternoon in 3 blocks']
+          };
+        }
+
+        // 12. Weekend ideas
+        if (lower.includes('weekend') && lower.includes('idea')) {
+          return {
+            thinking: '',
+            text: `Here are **3 easy weekend ideas** depending on your energy:\n\n1. **Low-key recharge:** Morning walk at a new neighborhood park, bakery stop, and an afternoon reading or cooking something slow.\n2. **Mini local adventure:** Visit a museum or botanical garden you've skipped, grab street food or ramen nearby, and catch sunset from a lookout.\n3. **Creative sprint:** Spend 2 hours building a fun tiny project (a photo zine, a recipe index, or a personal landing page) with music on.`,
+            followUps: ['Give me 3 indoor rainy-day ideas', 'Plan a 3-day weekend trip to Vancouver']
+          };
+        }
+
+        // 13. Gemini API setup explanation
+        if (lower.includes('gemini') && lower.includes('key')) {
+          return {
+            thinking: '',
+            text: `To connect live **Gemini** cloud intelligence inside Nova:\n\n1. Open **Engine & Voice Settings** at the bottom of the sidebar.\n2. Switch the AI Engine toggle from **Built-in Engine** to **Gemini API**.\n3. Paste your key from Google AI Studio and choose \`gemini-2.5-flash\` or \`gemini-2.5-pro\`.\n4. Click **Test** to verify connectivity.\n\n> **Note:** Your API key is stored only in your browser's \`localStorage\`. Inside sandboxed preview panes that block external outbound calls, download this HTML file and open it directly in your browser to reach the Gemini endpoint.`,
+            followUps: ['Start Voice Live mode', 'Compare Quick vs Think Deeper']
+          };
+        }
+
+        // 14. Greeting / identity
+        if (/^(hi|hello|hey|yo|sup|good morning|good afternoon|good evening|who are you|what can you do)\b/.test(lower)) {
+          return {
+            thinking: '',
+            text: `Hey! I'm **Nova** — an AI workspace combining fast Copilot-style productivity with Gemini-style deep reasoning and **Voice Live** conversation.\n\nHere are a few things we can jump into right now:\n- **Code & Canvas:** Ask for an HTML/JS widget (like a Pomodoro timer or todo app) and preview it live side-by-side.\n- **Deep Thinking:** Switch to **Think Deeper** in the header to see step-by-step reasoning.\n- **Voice Live:** Tap the voice button to speak naturally with animated audio feedback and live captions.\n- **Gemini Cloud:** Optionally connect your own Gemini API key in Settings.`,
+            followUps: ['Build an interactive Pomodoro timer', 'Compare SQL vs NoSQL for chat', 'Plan a 3-day trip to Vancouver']
+          };
+        }
+
+        // 15. General intelligent fallback (contextual, non-boilerplate)
+        const modeHint = mode === 'think'
+          ? `1. Identified the core question: "${prompt.slice(0, 90)}"\n2. Broke the problem into goal, structure, and next concrete action.\n3. Ready to refine using live Gemini reasoning if connected.`
+          : '';
+        const prevNote = history.length >= 2
+          ? `Building on what we just talked about, here's a focused way to move forward:`
+          : `Here’s a structured take on **"${prompt.length > 80 ? prompt.slice(0, 80) + '…' : prompt}"**:`;
+
+        return {
+          thinking: modeHint,
+          text: `${prevNote}\n\n- **Clarify the goal:** Define what a great outcome looks like in one sentence before diving into details.\n- **Break it into small parts:** Draft an outline or minimal working version first, then polish.\n- **Test & iterate:** Ask me to critique, shorten, expand into code, or turn this into an actionable checklist.\n\n*Tip: You're currently on the **Built-in Engine** (offline demo mode with instant HTML demos, code examples, math, and planning). For live open-ended answers on any topic, switch to **Gemini API** in Settings.*`,
+          followUps: ['How do I connect my Gemini API key?', 'Build an interactive Pomodoro timer', 'Give me 3 focus tips for today']
+        };
+      }
+
+      // ============================================================
+      // 7. GEMINI API STREAMING (OPTIONAL USER KEY)
+      // ============================================================
+      async function callGeminiStream(chat, abortSignal, onChunk) {
+        const model = settings.geminiModel || 'gemini-2.5-flash';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(settings.geminiKey.trim())}`;
+
+        const modeInfo = MODES[settings.mode] || MODES.quick;
+        const sysText = [modeInfo.systemHint, settings.systemPrompt.trim()].filter(Boolean).join('\n');
+
+        const contents = chat.messages
+          .filter(m => !m.streaming && (m.text || (m.attachments && m.attachments.length)))
+          .slice(-14)
+          .map(m => {
+            const parts = [];
+            if (m.attachments && m.attachments.length) {
+              m.attachments.forEach(a => {
+                if (a.kind === 'image' && a.base64) {
+                  parts.push({ inlineData: { mimeType: a.mime || 'image/png', data: a.base64 } });
+                } else if (a.kind === 'text' && a.content) {
+                  parts.push({ text: `[Attached file: ${a.name}]\n${a.content}` });
+                }
+              });
+            }
+            if (m.text) parts.push({ text: m.text });
+            return { role: m.role === 'assistant' ? 'model' : 'user', parts };
+          });
+
+        const payload = {
+          contents,
+          generationConfig: { temperature: Number(settings.temperature) || 0.7 }
+        };
+        if (sysText) payload.systemInstruction = { parts: [{ text: sysText }] };
+        if (settings.mode === 'think' && model.includes('2.5')) {
+          payload.generationConfig.thinkingConfig = { includeThoughts: true, thinkingBudget: 1024 };
+        }
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: abortSignal
+        });
+
+        if (!res.ok) {
+          const errBody = await res.text().catch(() => '');
+          throw new Error(`Gemini API HTTP ${res.status}: ${errBody.slice(0, 180) || res.statusText}`);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let fullText = '';
+        let fullThought = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const jsonStr = line.slice(5).trim();
+            if (!jsonStr || jsonStr === '[DONE]') continue;
+            try {
+              const data = JSON.parse(jsonStr);
+              const parts = data?.candidates?.[0]?.content?.parts || [];
+              for (const p of parts) {
+                if (p.thought && p.text) fullThought += p.text;
+                else if (p.text) fullText += p.text;
+              }
+              onChunk({ text: fullText, thinking: fullThought });
+            } catch {}
+          }
+        }
+        return { text: fullText || 'No text returned by Gemini.', thinking: fullThought };
+      }
+
+      // ============================================================
+      // 8. SEND & STREAM ORCHESTRATION
+      // ============================================================
+      function stopGeneration() {
+        if (streamController) {
+          streamController.abort();
+          streamController = null;
+        }
+        isStreaming = false;
+        stopBtn.classList.add('hidden');
+        stopBtn.classList.remove('flex');
+        updatePrimaryActionIcon();
+        const chat = getActiveChat();
+        if (chat) {
+          const last = chat.messages[chat.messages.length - 1];
+          if (last && last.streaming) {
+            last.streaming = false;
+            saveConversations();
+            renderMessages();
+          }
+        }
+      }
+
+      async function sendMessage(textOverride = null, opts = {}) {
+        if (isStreaming) return;
+        const text = (textOverride !== null ? textOverride : composerInput.value).trim();
+        const attachments = opts.fromVoice ? [] : [...pendingAttachments];
+        if (!text && !attachments.length) return;
+
+        let chat = getActiveChat();
+        if (!chat) {
+          const title = text.slice(0, 42) + (text.length > 42 ? '…' : '') || (attachments[0]?.name || 'New chat');
+          chat = createChat(title);
+        } else {
+          chat.updatedAt = Date.now();
+        }
+
+        const userMsg = {
+          id: uid(),
+          role: 'user',
+          text: text || `Analyze ${attachments.map(a => a.name).join(', ')}`,
+          attachments,
+          viaVoice: !!opts.fromVoice,
+          ts: Date.now()
+        };
+        chat.messages.push(userMsg);
+
+        if (textOverride === null) {
+          composerInput.value = '';
+          autoResizeComposer();
+          pendingAttachments = [];
+          renderAttachments();
+        }
+        updatePrimaryActionIcon();
+
+        const aiMsg = {
+          id: uid(),
+          role: 'assistant',
+          text: '',
+          thinking: '',
+          streaming: true,
+          sourceLabel: settings.provider === 'gemini' && settings.geminiKey.trim()
+            ? settings.geminiModel
+            : `Nova · ${MODES[settings.mode].label}`,
+          followUps: [],
+          ts: Date.now()
+        };
+        chat.messages.push(aiMsg);
+        renderMessages();
+        renderSidebar();
+
+        isStreaming = true;
+        streamController = new AbortController();
+        stopBtn.classList.remove('hidden');
+        stopBtn.classList.add('flex');
+
+        if (voiceOpen) {
+          setVoiceState('thinking', 'Thinking...');
+        }
+
+        let finalResult = null;
+        try {
+          if (settings.provider === 'gemini' && settings.geminiKey.trim()) {
+            const res = await callGeminiStream(chat, streamController.signal, (chunk) => {
+              aiMsg.text = chunk.text;
+              aiMsg.thinking = chunk.thinking;
+              renderMessages();
+            });
+            finalResult = { text: res.text, thinking: res.thinking, followUps: [] };
+          } else {
+            // Smooth simulated streaming with built-in engine
+            const gen = generateLocalResponse(userMsg.text, settings.mode, attachments, chat.messages);
+            if (gen.thinking) {
+              const tWords = gen.thinking.split(' ');
+              for (let i = 0; i < tWords.length; i += 3) {
+                if (streamController.signal.aborted) break;
+                aiMsg.thinking += (aiMsg.thinking ? ' ' : '') + tWords.slice(i, i + 3).join(' ');
+                renderMessages();
+                await sleep(32);
+              }
+            }
+            const chars = gen.text;
+            let cursor = 0;
+            const step = settings.mode === 'quick' ? 14 : 10;
+            while (cursor < chars.length) {
+              if (streamController.signal.aborted) break;
+              cursor = Math.min(chars.length, cursor + step);
+              aiMsg.text = chars.slice(0, cursor);
+              renderMessages();
+              await sleep(14);
+            }
+            finalResult = gen;
+          }
+        } catch (err) {
+          if (err.name === 'AbortError') {
+            return;
+          }
+          // Friendly fallback message if Gemini fetch fails (e.g., CORS / sandbox block / bad key)
+          aiMsg.text = `Could not reach the **Gemini API** directly from this environment (\`${err.message}\`).\n\nI've kept your message — check your API key in **Settings**, or switch back to **Built-in Engine** (offline mode). If this preview iframe blocks external API requests, download the HTML artifact and open it locally in your browser.`;
+          aiMsg.thinking = '';
+          aiMsg.sourceLabel = 'Notice';
+          finalResult = { text: aiMsg.text, followUps: ['Switch to Built-in Engine'] };
+        } finally {
+          aiMsg.streaming = false;
+          if (finalResult && finalResult.followUps) aiMsg.followUps = finalResult.followUps;
+          isStreaming = false;
+          streamController = null;
+          stopBtn.classList.add('hidden');
+          stopBtn.classList.remove('flex');
+          updatePrimaryActionIcon();
+          saveConversations();
+          renderMessages();
+        }
+
+        // Auto-open Canvas for generated full HTML apps when not in Voice overlay
+        if (!voiceOpen && finalResult?.text && /```html\n<!DOCTYPE/i.test(finalResult.text)) {
+          const matchIdx = codeBlockRegistry.findIndex(b => b.msgId === aiMsg.id && b.lang === 'html');
+          if (matchIdx >= 0) openCanvasFromIndex(matchIdx);
+        }
+
+        // If Voice Live is active, speak reply aloud
+        if (voiceOpen) {
+          const speakable = toSpeakableText(aiMsg.text);
+          voiceCaptionText.textContent = speakable.slice(0, 260) + (speakable.length > 260 ? '…' : '');
+          if (settings.autoSpeak) {
+            speakText(speakable, () => {
+              if (voiceOpen && settings.continuousVoice && !micMuted) {
+                startVoiceListening();
+              } else if (voiceOpen) {
+                setVoiceState(micMuted ? 'muted' : 'idle', micMuted ? 'Microphone muted' : 'Tap the orb to speak');
+              }
+            });
+          } else {
+            setVoiceState('idle', 'Tap the orb to speak again');
+          }
+        }
+      }
+
+      function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+      // ============================================================
+      // 9. CANVAS SIDE PANEL
+      // ============================================================
+      function openCanvasFromIndex(idx) {
+        const entry = codeBlockRegistry[idx];
+        if (!entry) return;
+        canvasState.code = entry.code;
+        canvasState.lang = entry.lang || 'text';
+        canvasState.title = entry.lang === 'html' ? 'Live App Preview' : `Code (${entry.lang})`;
+        canvasState.tab = ['html', 'svg', 'md', 'markdown'].includes(canvasState.lang) ? 'preview' : 'code';
+
+        canvasTitle.textContent = canvasState.title;
+        canvasLang.textContent = canvasState.lang;
+        canvasEditor.value = canvasState.code;
+        canvasPanel.classList.remove('hidden');
+        toggleCanvasBtn.classList.remove('hidden');
+        updateCanvasView();
+      }
+
+      function updateCanvasView() {
+        const isPreview = canvasState.tab === 'preview';
+        canvasTabPreview.className = `px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${isPreview ? 'bg-[var(--card)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+        canvasTabCode.className = `px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${!isPreview ? 'bg-[var(--card)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}`;
+
+        if (!isPreview) {
+          canvasIframe.classList.add('hidden');
+          canvasMdPreview.classList.add('hidden');
+          canvasEditor.classList.remove('hidden');
+          return;
+        }
+        canvasEditor.classList.add('hidden');
+        if (canvasState.lang === 'html' || canvasState.lang === 'svg') {
+          canvasMdPreview.classList.add('hidden');
+          canvasIframe.classList.remove('hidden');
+          canvasIframe.srcdoc = canvasState.lang === 'svg'
+            ? `<html><body style="display:grid;place-items:center;min-height:100vh;margin:0;background:#fff">${canvasEditor.value}</body></html>`
+            : canvasEditor.value;
+        } else {
+          canvasIframe.classList.add('hidden');
+          canvasMdPreview.classList.remove('hidden');
+          canvasMdPreview.innerHTML = renderMarkdown(canvasEditor.value);
+        }
+      }
+
+      // ============================================================
+      // 10. VOICE ENGINE (WEB SPEECH + REACTIVE ORB CANVAS)
+      // ============================================================
+      function loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        const select = $('voice-select');
+        const current = settings.voiceName || '';
+        select.innerHTML = `<option value="">System Default</option>` +
+          voices.map(v => `<option value="${escapeHTML(v.name)}" ${v.name === current ? 'selected' : ''}>${escapeHTML(v.name)} (${escapeHTML(v.lang)})</option>`).join('');
+      }
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function stopSpeaking() {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+        if (activeSpeechBtn) {
+          activeSpeechBtn.classList.remove('text-[var(--primary)]');
+          activeSpeechBtn = null;
+        }
+      }
+
+      function speakText(text, onEnd) {
+        if (!('speechSynthesis' in window) || !text) {
+          onEnd?.();
+          return;
+        }
+        stopSpeaking();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = Number(voiceRateSelect.value) || 1;
+        if (settings.voiceName) {
+          const match = window.speechSynthesis.getVoices().find(v => v.name === settings.voiceName);
+          if (match) utter.voice = match;
+        }
+        utter.onstart = () => {
+          if (voiceOpen) setVoiceState('speaking', 'Speaking — tap orb to interrupt');
+        };
+        utter.onend = () => onEnd?.();
+        utter.onerror = () => onEnd?.();
+        window.speechSynthesis.speak(utter);
+      }
+
+      function getThemeColor(varName, fallback) {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+        return val || fallback;
+      }
+
+      function drawVoiceOrb() {
+        if (!voiceOpen) return;
+        const w = voiceCanvas.width;
+        const h = voiceCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+        voiceCtx.clearRect(0, 0, w, h);
+
+        orbPhase += voiceState === 'speaking' ? 0.08 : voiceState === 'listening' ? 0.055 : (voiceState === 'thinking' || voiceState === 'connecting') ? 0.09 : 0.025;
+
+        // Read real audio amplitude from Live WS output, mic RMS, or browser analyser
+        let targetLevel = 0;
+        if (activeVoiceTransport === 'websocket' && voiceState === 'speaking' && liveOutAnalyser) {
+          const buf = new Uint8Array(liveOutAnalyser.frequencyBinCount);
+          liveOutAnalyser.getByteFrequencyData(buf);
+          const avg = buf.reduce((s, v) => s + v, 0) / buf.length;
+          targetLevel = Math.min(1, avg / 52);
+        } else if (activeVoiceTransport === 'websocket' && voiceState === 'listening' && liveMicRms > 0) {
+          targetLevel = Math.min(1, liveMicRms * 5.2);
+        } else if (analyser && voiceState === 'listening') {
+          const buf = new Uint8Array(analyser.frequencyBinCount);
+          analyser.getByteFrequencyData(buf);
+          const avg = buf.reduce((s, v) => s + v, 0) / buf.length;
+          targetLevel = Math.min(1, avg / 65);
+        } else if (voiceState === 'speaking') {
+          targetLevel = 0.35 + Math.abs(Math.sin(orbPhase * 1.4)) * 0.45 + Math.sin(orbPhase * 3.1) * 0.12;
+        } else if (voiceState === 'thinking' || voiceState === 'connecting') {
+          targetLevel = 0.22 + Math.sin(orbPhase) * 0.12;
+        } else if (voiceState === 'listening') {
+          targetLevel = 0.18 + Math.abs(Math.sin(orbPhase * 0.8)) * 0.14;
+        }
+        audioLevel += (targetLevel - audioLevel) * 0.18;
+
+        const c1 = getThemeColor('--primary', '#2563eb');
+        const c2 = getThemeColor('--chart-2', '#0d9488');
+        const c3 = getThemeColor('--accent', '#0284c7');
+        const baseR = 72 + audioLevel * 18;
+
+        // Draw 3 softly layered organic rings
+        const layers = [
+          { scale: 1.38 + audioLevel * 0.22, alpha: 0.12, speed: 0.8, amp: 8 + audioLevel * 16, color: c2 },
+          { scale: 1.18 + audioLevel * 0.14, alpha: 0.22, speed: -1.1, amp: 6 + audioLevel * 12, color: c3 },
+          { scale: 1.0, alpha: 0.92, speed: 1.3, amp: 4 + audioLevel * 10, color: c1 }
+        ];
+
+        layers.forEach((layer, li) => {
+          voiceCtx.beginPath();
+          const steps = 64;
+          for (let i = 0; i <= steps; i++) {
+            const ang = (i / steps) * Math.PI * 2;
+            const wobble = Math.sin(ang * 3 + orbPhase * layer.speed) * layer.amp * 0.65 +
+                           Math.cos(ang * 5 - orbPhase * layer.speed * 0.7) * layer.amp * 0.35;
+            const r = baseR * layer.scale + wobble;
+            const x = cx + Math.cos(ang) * r;
+            const y = cy + Math.sin(ang) * r;
+            if (i === 0) voiceCtx.moveTo(x, y);
+            else voiceCtx.lineTo(x, y);
+          }
+          voiceCtx.closePath();
+          voiceCtx.globalAlpha = layer.alpha;
+          if (li === 2) {
+            const grad = voiceCtx.createRadialGradient(cx - 22, cy - 22, 10, cx, cy, baseR * 1.15);
+            grad.addColorStop(0, c2);
+            grad.addColorStop(1, c1);
+            voiceCtx.fillStyle = grad;
+          } else {
+            voiceCtx.fillStyle = layer.color;
+          }
+          voiceCtx.fill();
+        });
+        voiceCtx.globalAlpha = 1;
+
+        orbRaf = requestAnimationFrame(drawVoiceOrb);
+      }
+
+      function setVoiceState(state, label, sub = '') {
+        voiceState = state;
+        voiceStateLabel.textContent = label;
+        voiceSublabel.textContent = sub;
+        const dot = $('voice-dot');
+        if (state === 'listening') dot.style.background = 'var(--success)';
+        else if (state === 'speaking') dot.style.background = 'var(--primary)';
+        else if (state === 'thinking' || state === 'connecting') dot.style.background = 'var(--warning)';
+        else if (state === 'muted' || state === 'unavailable') dot.style.background = 'var(--muted-foreground)';
+        else dot.style.background = 'var(--primary)';
+      }
+
+      // ------------------------------------------------------------
+      // 10A. GEMINI LIVE WEBSOCKET (BidiGenerateContent) HELPERS
+      // ------------------------------------------------------------
+      function getLiveCredentials() {
+        const useToken = settings.liveAuthMode === 'ephemeralToken';
+        const cred = useToken ? (settings.liveToken || '').trim() : (settings.geminiKey || '').trim();
+        return { useToken, cred };
+      }
+
+      function shouldUseLiveWebSocket() {
+        if (settings.voiceTransport === 'browser') return false;
+        if (settings.voiceTransport === 'websocket') return true;
+        return Boolean(getLiveCredentials().cred);
+      }
+
+      function buildLiveWsUrl(useToken, credential) {
+        if (useToken) {
+          return `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(credential)}`;
+        }
+        return `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(credential)}`;
+      }
+
+      function buildLiveSetupMessage(cfg) {
+        const model = cfg.model || 'gemini-live-1';
+        const modeInfo = MODES[cfg.mode] || MODES.quick;
+        const sysText = [
+          'You are Nova, a warm, responsive, concise voice assistant.',
+          modeInfo.systemHint,
+          (cfg.systemPrompt || '').trim()
+        ].filter(Boolean).join(' ');
+
+        const generationConfig = { responseModalities: ['AUDIO'] };
+        if (cfg.voice) {
+          generationConfig.speechConfig = {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } }
+          };
+        }
+        return {
+          setup: {
+            model: model.startsWith('models/') ? model : `models/${model}`,
+            generationConfig,
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+            systemInstruction: { parts: [{ text: sysText }] }
+          }
+        };
+      }
+
+      function parsePcmSampleRate(mimeType, fallback = 24000) {
+        const m = String(mimeType || '').match(/rate=(\d+)/i);
+        return m ? Number(m[1]) || fallback : fallback;
+      }
+
+      function downsampleTo16kPCM(float32, inputRate) {
+        const targetRate = 16000;
+        let samples = float32;
+        if (inputRate && inputRate !== targetRate) {
+          const ratio = inputRate / targetRate;
+          const outLen = Math.max(1, Math.round(float32.length / ratio));
+          const down = new Float32Array(outLen);
+          let offsetRes = 0;
+          let offsetBuf = 0;
+          while (offsetRes < outLen) {
+            const nextOffsetBuf = Math.min(float32.length, Math.round((offsetRes + 1) * ratio));
+            let accum = 0;
+            let count = 0;
+            for (let i = offsetBuf; i < nextOffsetBuf; i++) {
+              accum += float32[i];
+              count++;
+            }
+            down[offsetRes] = count > 0 ? accum / count : 0;
+            offsetRes++;
+            offsetBuf = nextOffsetBuf;
+          }
+          samples = down;
+        }
+        const int16 = new Int16Array(samples.length);
+        for (let i = 0; i < samples.length; i++) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        return int16;
+      }
+
+      function int16ToBase64(int16) {
+        const bytes = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      }
+
+      function base64ToInt16(b64) {
+        const binary = atob(b64);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+        return new Int16Array(bytes.buffer, 0, Math.floor(len / 2));
+      }
+
+      function stopLivePlayback() {
+        liveActiveSources.forEach(src => {
+          try { src.stop(); } catch {}
+        });
+        liveActiveSources.clear();
+        liveNextPlayTime = livePlayCtx ? livePlayCtx.currentTime : 0;
+      }
+
+      function ensureLivePlayCtx() {
+        if (!livePlayCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          livePlayCtx = new Ctx({ sampleRate: 24000 });
+          liveOutAnalyser = livePlayCtx.createAnalyser();
+          liveOutAnalyser.fftSize = 64;
+          liveOutAnalyser.connect(livePlayCtx.destination);
+        }
+        if (livePlayCtx.state === 'suspended') {
+          livePlayCtx.resume().catch(() => {});
+        }
+        return livePlayCtx;
+      }
+
+      function queueLivePcmPlayback(b64Data, mimeType) {
+        if (!b64Data || !voiceOpen) return;
+        const ctx = ensureLivePlayCtx();
+        const sampleRate = parsePcmSampleRate(mimeType, 24000);
+        const int16 = base64ToInt16(b64Data);
+        if (!int16.length) return;
+
+        const float32 = new Float32Array(int16.length);
+        for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+
+        const audioBuf = ctx.createBuffer(1, float32.length, sampleRate);
+        audioBuf.copyToChannel(float32, 0);
+
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(liveOutAnalyser || ctx.destination);
+
+        const startAt = Math.max(ctx.currentTime + 0.02, liveNextPlayTime);
+        liveNextPlayTime = startAt + audioBuf.duration;
+        liveActiveSources.add(src);
+        src.onended = () => {
+          liveActiveSources.delete(src);
+          if (liveActiveSources.size === 0 && voiceOpen && activeVoiceTransport === 'websocket' && voiceState === 'speaking') {
+            setVoiceState(micMuted ? 'muted' : 'listening', micMuted ? 'Microphone muted' : 'Listening...', micMuted ? 'Unmute or type below' : 'Speak naturally — interrupt anytime');
+          }
+        };
+        src.start(startAt);
+        setVoiceState('speaking', 'Speaking — interrupt anytime', `Live WS · ${settings.liveModel}`);
+      }
+
+      function sendLivePcmChunk(float32, sampleRate) {
+        if (!liveWs || liveWs.readyState !== WebSocket.OPEN || !liveSetupDone || micMuted) return;
+        let sum = 0;
+        for (let i = 0; i < float32.length; i++) sum += float32[i] * float32[i];
+        liveMicRms = Math.sqrt(sum / Math.max(1, float32.length));
+
+        const pcm16 = downsampleTo16kPCM(float32, sampleRate);
+        const b64 = int16ToBase64(pcm16);
+        liveLastActivityAt = Date.now();
+        liveWs.send(JSON.stringify({
+          realtimeInput: {
+            audio: { data: b64, mimeType: 'audio/pcm;rate=16000' }
+          }
+        }));
+      }
+
+      async function startLiveMicCapture() {
+        if (liveMicStream || !navigator.mediaDevices?.getUserMedia) return;
+        try {
+          liveMicStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+              channelCount: 1
+            }
+          });
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          liveCaptureCtx = new Ctx();
+          const source = liveCaptureCtx.createMediaStreamSource(liveMicStream);
+
+          // Prefer AudioWorklet off main thread; fallback to ScriptProcessor if blocked
+          if (liveCaptureCtx.audioWorklet) {
+            try {
+              const workletCode = `
+                class NovaPcmCapture extends AudioWorkletProcessor {
+                  constructor() { super(); this._buf = []; this._size = 2048; }
+                  process(inputs) {
+                    const input = inputs[0];
+                    if (input && input[0]) {
+                      const ch = input[0];
+                      for (let i = 0; i < ch.length; i++) this._buf.push(ch[i]);
+                      while (this._buf.length >= this._size) {
+                        const frame = new Float32Array(this._buf.splice(0, this._size));
+                        this.port.postMessage(frame, [frame.buffer]);
+                      }
+                    }
+                    return true;
+                  }
+                }
+                registerProcessor('nova-pcm-capture', NovaPcmCapture);
+              `;
+              liveWorkletUrl = URL.createObjectURL(new Blob([workletCode], { type: 'application/javascript' }));
+              await liveCaptureCtx.audioWorklet.addModule(liveWorkletUrl);
+              const node = new AudioWorkletNode(liveCaptureCtx, 'nova-pcm-capture');
+              node.port.onmessage = (e) => sendLivePcmChunk(e.data, liveCaptureCtx.sampleRate);
+              source.connect(node);
+              node.connect(liveCaptureCtx.destination);
+              liveCaptureNode = node;
+              return;
+            } catch {
+              if (liveWorkletUrl) { URL.revokeObjectURL(liveWorkletUrl); liveWorkletUrl = null; }
+            }
+          }
+
+          // ScriptProcessorNode fallback
+          const proc = liveCaptureCtx.createScriptProcessor(2048, 1, 1);
+          proc.onaudioprocess = (e) => sendLivePcmChunk(e.inputBuffer.getChannelData(0), liveCaptureCtx.sampleRate);
+          source.connect(proc);
+          proc.connect(liveCaptureCtx.destination);
+          liveCaptureNode = proc;
+        } catch (err) {
+          setVoiceState('unavailable', 'Microphone unavailable', 'Live WS is connected — type below or tap a prompt chip to speak.');
+        }
+      }
+
+      function commitLiveTurnTranscripts() {
+        const uText = liveUserTurnBuf.trim();
+        const mText = liveModelTurnBuf.trim();
+        liveUserTurnBuf = '';
+        liveModelTurnBuf = '';
+        if (!uText && !mText) return;
+
+        let chat = conversations.find(c => c.id === liveChatId) || getActiveChat();
+        if (!chat) {
+          const titleSeed = uText || mText || 'Live Voice Session';
+          chat = createChat(titleSeed.slice(0, 42) + (titleSeed.length > 42 ? '…' : ''));
+          liveChatId = chat.id;
+        }
+        if (uText) {
+          chat.messages.push({ id: uid(), role: 'user', text: uText, viaVoice: true, ts: Date.now() });
+        }
+        if (mText) {
+          chat.messages.push({
+            id: uid(), role: 'assistant', text: mText, thinking: '', streaming: false,
+            sourceLabel: `Live WS · ${settings.liveModel}`, followUps: [], ts: Date.now()
+          });
+        }
+        chat.updatedAt = Date.now();
+        saveConversations();
+        renderSidebar();
+        renderMessages();
+      }
+
+      function sendLiveText(text) {
+        if (!liveWs || liveWs.readyState !== WebSocket.OPEN || !liveSetupDone || !text) return false;
+        stopLivePlayback();
+        if (liveUserTurnBuf.trim() || liveModelTurnBuf.trim()) commitLiveTurnTranscripts();
+        liveUserTurnBuf = text;
+        liveLastActivityAt = Date.now();
+        liveWs.send(JSON.stringify({ realtimeInput: { text } }));
+        setVoiceState('thinking', 'Waiting for Gemini...', `Live WS · ${settings.liveModel}`);
+        return true;
+      }
+
+      function stopLiveWebSocket(cleanClose = true) {
+        commitLiveTurnTranscripts();
+        liveSetupDone = false;
+        liveMicRms = 0;
+        if (liveActivityTimer) { clearInterval(liveActivityTimer); liveActivityTimer = null; }
+        stopLivePlayback();
+        if (liveCaptureNode) {
+          try { liveCaptureNode.disconnect(); } catch {}
+          liveCaptureNode = null;
+        }
+        if (liveWorkletUrl) {
+          URL.revokeObjectURL(liveWorkletUrl);
+          liveWorkletUrl = null;
+        }
+        if (liveMicStream) {
+          liveMicStream.getTracks().forEach(t => t.stop());
+          liveMicStream = null;
+        }
+        if (liveCaptureCtx) {
+          try { liveCaptureCtx.close(); } catch {}
+          liveCaptureCtx = null;
+        }
+        if (livePlayCtx) {
+          try { livePlayCtx.close(); } catch {}
+          livePlayCtx = null;
+          liveOutAnalyser = null;
+        }
+        if (liveWs) {
+          const ws = liveWs;
+          liveWs = null;
+          ws.onopen = null;
+          ws.onmessage = null;
+          ws.onerror = null;
+          ws.onclose = null;
+          if (cleanClose && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+            try { ws.close(1000, 'Ended by user'); } catch {}
+          }
+        }
+      }
+
+      function fallbackToBrowserSpeech(reasonMsg) {
+        stopLiveWebSocket(true);
+        activeVoiceTransport = 'browser';
+        voiceTransportBadge.textContent = 'Browser Speech';
+        if (reasonMsg) showToast(reasonMsg, 3200);
+        if (voiceOpen) startVoiceListening();
+      }
+
+      function startLiveWebSocketSession() {
+        const { useToken, cred } = getLiveCredentials();
+        if (!cred) {
+          fallbackToBrowserSpeech(`Add a ${useToken ? 'token' : 'Gemini API key'} in Settings for Live WS — using Browser Speech.`);
+          return;
+        }
+        if (!('WebSocket' in window)) {
+          fallbackToBrowserSpeech('WebSockets are not available here — using Browser Speech.');
+          return;
+        }
+
+        stopSpeaking();
+        stopMicResources();
+        stopLiveWebSocket(true);
+
+        activeVoiceTransport = 'websocket';
+        liveChatId = activeChatId;
+        voiceTransportBadge.textContent = `Live WS · ${settings.liveModel}`;
+        setVoiceState('connecting', 'Connecting to Gemini Live...', 'Establishing real-time WebSocket session');
+
+        const url = buildLiveWsUrl(useToken, cred);
+        let opened = false;
+        let setupTimeout = null;
+
+        try {
+          liveWs = new WebSocket(url);
+        } catch (err) {
+          fallbackToBrowserSpeech('WebSocket blocked in this view — using Browser Speech.');
+          return;
+        }
+
+        setupTimeout = setTimeout(() => {
+          if (!liveSetupDone && voiceOpen) {
+            fallbackToBrowserSpeech('Live WS timed out — switched to Browser Speech.');
+          }
+        }, 12000);
+
+        liveWs.onopen = () => {
+          opened = true;
+          liveLastActivityAt = Date.now();
+          const setupMsg = buildLiveSetupMessage({
+            model: settings.liveModel,
+            voice: settings.liveVoice,
+            mode: settings.mode,
+            systemPrompt: settings.systemPrompt
+          });
+          liveWs.send(JSON.stringify(setupMsg));
+        };
+
+        liveWs.onmessage = async (event) => {
+          if (!voiceOpen) return;
+          let raw = '';
+          try {
+            raw = typeof event.data === 'string' ? event.data : await event.data.text();
+          } catch { return; }
+          let msg;
+          try { msg = JSON.parse(raw); } catch { return; }
+
+          liveLastActivityAt = Date.now();
+
+          if (msg.setupComplete) {
+            clearTimeout(setupTimeout);
+            liveSetupDone = true;
+            ensureLivePlayCtx();
+            setVoiceState(micMuted ? 'muted' : 'listening', micMuted ? 'Microphone muted' : 'Live & listening', 'Real-time 16 kHz / 24 kHz PCM · Barge-in ready');
+            if (!micMuted) startLiveMicCapture();
+            // Monitor 120s inactivity timeout warning (Google closes idle WS at 120s with code 1008)
+            liveActivityTimer = setInterval(() => {
+              const idleSec = (Date.now() - liveLastActivityAt) / 1000;
+              if (idleSec > 100 && voiceOpen && voiceState !== 'speaking') {
+                voiceSublabel.textContent = 'Idle session will close soon — speak or send text to keep alive.';
+              }
+            }, 10000);
+            return;
+          }
+
+          if (msg.goAway) {
+            showToast('Gemini Live session expiring soon — reconnect when ready.');
+            voiceSublabel.textContent = `Server GoAway (${msg.goAway.timeLeft || 'closing soon'})`;
+            return;
+          }
+
+          const sc = msg.serverContent;
+          if (!sc) return;
+
+          // Real-time barge-in: clear queued playback buffers immediately!
+          if (sc.interrupted) {
+            stopLivePlayback();
+            setVoiceState('listening', 'Listening...', 'Interrupted — go ahead');
+          }
+
+          if (sc.inputTranscription?.text) {
+            liveUserTurnBuf += sc.inputTranscription.text;
+            voiceCaptionText.textContent = `You: ${liveUserTurnBuf.trim()}`;
+          }
+
+          if (sc.outputTranscription?.text) {
+            liveModelTurnBuf += sc.outputTranscription.text;
+            voiceCaptionText.textContent = liveModelTurnBuf.trim();
+          }
+
+          if (sc.modelTurn?.parts) {
+            for (const part of sc.modelTurn.parts) {
+              if (part.inlineData?.data) {
+                queueLivePcmPlayback(part.inlineData.data, part.inlineData.mimeType);
+              } else if (part.text && !sc.outputTranscription?.text) {
+                liveModelTurnBuf += part.text;
+                voiceCaptionText.textContent = liveModelTurnBuf.trim();
+              }
+            }
+          }
+
+          if (sc.turnComplete) {
+            commitLiveTurnTranscripts();
+          }
+        };
+
+        liveWs.onerror = () => {
+          clearTimeout(setupTimeout);
+          if (!opened && voiceOpen) {
+            fallbackToBrowserSpeech('Could not open Gemini Live WS (check key/network) — using Browser Speech.');
+          }
+        };
+
+        liveWs.onclose = (ev) => {
+          clearTimeout(setupTimeout);
+          if (!voiceOpen) return;
+          if (!liveSetupDone) {
+            const msg = ev.code === 1008
+              ? 'Live WS policy/auth error (1008) — verify key/token & model.'
+              : 'Live WS closed before setup — switched to Browser Speech.';
+            fallbackToBrowserSpeech(msg);
+          } else if (ev.code === 1008) {
+            setVoiceState('idle', 'Session timed out (idle 120s)', 'Tap the orb to reconnect');
+            stopLiveWebSocket(false);
+          } else if (ev.code !== 1000) {
+            setVoiceState('idle', 'Live session disconnected', `Code ${ev.code} · Tap orb to reconnect`);
+            stopLiveWebSocket(false);
+          }
+        };
+      }
+
+      // ------------------------------------------------------------
+      // 10B. BROWSER SPEECH FALLBACK (Web Speech API)
+      // ------------------------------------------------------------
+      async function initMicAnalyser() {
+        if (micStream || !navigator.mediaDevices?.getUserMedia) return;
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const src = audioCtx.createMediaStreamSource(micStream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 64;
+          src.connect(analyser);
+        } catch {
+          // Graceful no-mic fallback (orb still animates fluidly)
+        }
+      }
+
+      function stopMicResources() {
+        if (recognition) {
+          try { recognition.onend = null; recognition.stop(); } catch {}
+          recognition = null;
+        }
+        if (micStream) {
+          micStream.getTracks().forEach(t => t.stop());
+          micStream = null;
+        }
+        if (audioCtx) {
+          try { audioCtx.close(); } catch {}
+          audioCtx = null;
+          analyser = null;
+        }
+      }
+
+      function startVoiceListening() {
+        if (micMuted || !voiceOpen) return;
+        stopSpeaking();
+
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          setVoiceState('unavailable', 'Voice input unavailable in this browser', 'Use the prompt chips or type below — replies still speak aloud.');
+          return;
+        }
+
+        if (recognition) {
+          try { recognition.onend = null; recognition.stop(); } catch {}
+        }
+
+        recognition = new SpeechRec();
+        recognition.lang = navigator.language || 'en-US';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+
+        let finalTranscript = '';
+
+        recognition.onstart = () => {
+          setVoiceState('listening', 'Listening...', 'Speak naturally — pauses send automatically');
+          initMicAnalyser();
+        };
+        recognition.onresult = (e) => {
+          let interim = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const t = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalTranscript += t;
+            else interim += t;
+          }
+          voiceCaptionText.textContent = (finalTranscript + interim).trim();
+        };
+        recognition.onerror = (e) => {
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            setVoiceState('unavailable', 'Microphone access blocked', 'Tap a quick prompt or type below to talk with Nova.');
+          } else if (e.error !== 'no-speech') {
+            setVoiceState('idle', 'Tap the orb to try again', `Audio note: ${e.error}`);
+          }
+        };
+        recognition.onend = () => {
+          const text = finalTranscript.trim();
+          if (text && voiceOpen && activeVoiceTransport === 'browser') {
+            sendMessage(text, { fromVoice: true });
+          } else if (voiceOpen && voiceState === 'listening' && activeVoiceTransport === 'browser') {
+            setVoiceState('idle', 'Tap the orb to speak');
+          }
+        };
+
+        try {
+          recognition.start();
+        } catch {
+          setVoiceState('idle', 'Tap the orb to speak');
+        }
+      }
+
+      function openVoiceLive() {
+        voiceOpen = true;
+        micMuted = false;
+        voiceMicOn.classList.remove('hidden');
+        voiceMicOff.classList.add('hidden');
+        voiceModeChip.textContent = MODES[settings.mode].label;
+        voiceCaptionText.textContent = '';
+        voiceOverlay.classList.remove('hidden');
+        if (orbRaf) cancelAnimationFrame(orbRaf);
+        drawVoiceOrb();
+
+        if (shouldUseLiveWebSocket()) {
+          startLiveWebSocketSession();
+        } else {
+          activeVoiceTransport = 'browser';
+          voiceTransportBadge.textContent = 'Browser Speech';
+          startVoiceListening();
+        }
+      }
+
+      function closeVoiceLive() {
+        voiceOpen = false;
+        stopSpeaking();
+        stopMicResources();
+        stopLiveWebSocket(true);
+        if (orbRaf) { cancelAnimationFrame(orbRaf); orbRaf = null; }
+        voiceOverlay.classList.add('hidden');
+      }
+
+      // Inline Dictation in Composer
+      function setDictateUI(active) {
+        const dot = $('dictate-dot');
+        const icon = $('dictate-icon');
+        const label = $('dictate-label');
+        dictateBtn.setAttribute('aria-pressed', String(active));
+        dictateBtn.classList.toggle('mic-pulse', active);
+        dictateBtn.classList.toggle('text-[var(--error)]', active);
+        dot.classList.toggle('hidden', !active);
+        icon.classList.toggle('hidden', active);
+        label.textContent = active ? 'Stop' : 'Dictate';
+        composerStatus.textContent = active ? 'Listening... (Alt+D to stop)' : '';
+      }
+
+      function toggleDictate() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast('Speech dictation requires Chrome, Edge, or Safari.');
+          return;
+        }
+        if (dictateRecognition) {
+          const prev = dictateRecognition;
+          dictateRecognition = null;
+          try { prev.stop(); } catch {}
+          setDictateUI(false);
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = navigator.language || 'en-US';
+        rec.interimResults = true;
+        rec.continuous = true;
+        const base = composerInput.value ? composerInput.value.trimEnd() + ' ' : '';
+
+        rec.onstart = () => setDictateUI(true);
+        rec.onresult = (e) => {
+          let txt = '';
+          for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+          composerInput.value = base + txt;
+          autoResizeComposer();
+          updatePrimaryActionIcon();
+        };
+        rec.onerror = (e) => {
+          if (e.error !== 'no-speech' && e.error !== 'aborted') {
+            showToast(e.error === 'not-allowed' ? 'Microphone access blocked.' : 'Could not capture audio.');
+          }
+        };
+        rec.onend = () => {
+          dictateRecognition = null;
+          setDictateUI(false);
+        };
+        dictateRecognition = rec;
+        try {
+          rec.start();
+        } catch {
+          dictateRecognition = null;
+          setDictateUI(false);
+        }
+      }
+
+      // ============================================================
+      // 11. UI HELPERS & EVENT WIRING
+      // ============================================================
+      function autoResizeComposer() {
+        composerInput.style.height = 'auto';
+        composerInput.style.height = Math.min(composerInput.scrollHeight, 160) + 'px';
+      }
+
+      function updatePrimaryActionIcon() {
+        const hasInput = composerInput.value.trim().length > 0 || pendingAttachments.length > 0;
+        if (hasInput) {
+          iconWave.classList.add('hidden');
+          iconSend.classList.remove('hidden');
+          primaryActionBtn.title = 'Send message';
+          primaryActionBtn.setAttribute('aria-label', 'Send message');
+        } else {
+          iconWave.classList.remove('hidden');
+          iconSend.classList.add('hidden');
+          primaryActionBtn.title = 'Start Voice Live';
+          primaryActionBtn.setAttribute('aria-label', 'Start Voice Live');
+        }
+      }
+
+      function renderAttachments() {
+        if (!pendingAttachments.length) {
+          attachmentBar.classList.add('hidden');
+          attachmentBar.innerHTML = '';
+          return;
+        }
+        attachmentBar.classList.remove('hidden');
+        attachmentBar.innerHTML = pendingAttachments.map((a, i) => `
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+            ${a.kind === 'image' && a.dataUrl ? `<img src="${a.dataUrl}" class="w-5 h-5 rounded object-cover" alt="" />` : ''}
+            <span class="max-w-[140px] truncate">${escapeHTML(a.name)}</span>
+            <button type="button" data-remove-att="${i}" class="text-[var(--muted-foreground)] hover:text-[var(--error)]" aria-label="Remove attachment">×</button>
+          </div>
+        `).join('');
+      }
+
+      function applyModeUI() {
+        const m = MODES[settings.mode] || MODES.quick;
+        modeLabel.textContent = m.label;
+        document.querySelectorAll('.mode-opt').forEach(btn => {
+          const active = btn.dataset.mode === settings.mode;
+          btn.querySelector('.mode-check').classList.toggle('hidden', !active);
+          btn.classList.toggle('bg-sec-soft', active);
+        });
+      }
+
+      function applyProviderUI() {
+        const isGemini = settings.provider === 'gemini';
+        engineBadge.textContent = isGemini && settings.geminiKey.trim() ? 'Gemini' : 'Local';
+        footerEngineNote.textContent = isGemini && settings.geminiKey.trim()
+          ? `Connected to ${settings.geminiModel} · Responses stream from Gemini API`
+          : 'Built-in engine active · Add a Gemini API key in Settings for live cloud responses';
+
+        $('gemini-config-fields').classList.toggle('hidden', !isGemini);
+        document.querySelectorAll('.provider-btn').forEach(btn => {
+          const active = btn.dataset.provider === settings.provider;
+          btn.classList.toggle('border-[var(--primary)]', active);
+          btn.classList.toggle('bg-primary-faint', active);
+          btn.classList.toggle('border-[var(--border)]', !active);
+        });
+      }
+
+      function closeSidebarMobile() {
+        sidebar.classList.add('-translate-x-full');
+        sidebarScrim.classList.add('hidden');
+      }
+
+      // Sidebar toggles
+      $('toggle-sidebar').addEventListener('click', () => {
+        if (window.innerWidth < 768) {
+          sidebar.classList.toggle('-translate-x-full');
+          sidebarScrim.classList.toggle('hidden');
+        } else {
+          sidebar.classList.toggle('md:hidden');
+        }
+      });
+      $('close-sidebar-mobile').addEventListener('click', closeSidebarMobile);
+      sidebarScrim.addEventListener('click', closeSidebarMobile);
+
+      $('new-chat-sidebar').addEventListener('click', startNewChat);
+      $('brand-btn').addEventListener('click', startNewChat);
+      chatSearch.addEventListener('input', renderSidebar);
+
+      // Chat list click delegation
+      chatList.addEventListener('click', (e) => {
+        const sel = e.target.closest('[data-select-chat]');
+        const del = e.target.closest('[data-delete-chat]');
+        if (del) {
+          const id = del.dataset.deleteChat;
+          conversations = conversations.filter(c => c.id !== id);
+          if (activeChatId === id) activeChatId = null;
+          saveConversations();
+          renderSidebar();
+          renderMessages();
+          return;
+        }
+        if (sel) {
+          activeChatId = sel.dataset.selectChat;
+          renderSidebar();
+          renderMessages();
+          closeSidebarMobile();
+        }
+      });
+
+      // Mode selector dropdown
+      modeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        modeMenu.classList.toggle('hidden');
+        modeBtn.setAttribute('aria-expanded', String(!modeMenu.classList.contains('hidden')));
+      });
+      modeMenu.addEventListener('click', (e) => {
+        const opt = e.target.closest('[data-mode]');
+        if (!opt) return;
+        settings.mode = opt.dataset.mode;
+        saveSettings();
+        applyModeUI();
+        modeMenu.classList.add('hidden');
+        showToast(`Switched to ${MODES[settings.mode].label}`);
+      });
+      document.addEventListener('click', () => modeMenu.classList.add('hidden'));
+
+      // Welcome suggestion cards
+      welcomeView.addEventListener('click', (e) => {
+        const card = e.target.closest('.suggestion-card');
+        if (!card) return;
+        if (card.dataset.suggestMode) {
+          settings.mode = card.dataset.suggestMode;
+          saveSettings();
+          applyModeUI();
+        }
+        sendMessage(card.dataset.prompt);
+      });
+
+      // Messages event delegation (copy code, canvas, copy msg, speak, regen, rate, follow-up)
+      messagesList.addEventListener('click', (e) => {
+        const copyCodeBtn = e.target.closest('[data-copy-code]');
+        if (copyCodeBtn) {
+          const entry = codeBlockRegistry[Number(copyCodeBtn.dataset.copyCode)];
+          if (entry) {
+            navigator.clipboard?.writeText(entry.code);
+            copyCodeBtn.textContent = 'Copied';
+            setTimeout(() => { copyCodeBtn.textContent = 'Copy'; }, 1400);
+          }
+          return;
+        }
+        const canvasBtn = e.target.closest('[data-open-canvas]');
+        if (canvasBtn) {
+          openCanvasFromIndex(Number(canvasBtn.dataset.openCanvas));
+          return;
+        }
+        const copyMsgBtn = e.target.closest('[data-copy-msg]');
+        if (copyMsgBtn) {
+          const m = getActiveChat()?.messages.find(x => x.id === copyMsgBtn.dataset.copyMsg);
+          if (m) {
+            navigator.clipboard?.writeText(m.text);
+            showToast('Response copied');
+          }
+          return;
+        }
+        const speakBtn = e.target.closest('[data-speak-msg]');
+        if (speakBtn) {
+          const m = getActiveChat()?.messages.find(x => x.id === speakBtn.dataset.speakMsg);
+          if (!m) return;
+          if (activeSpeechBtn === speakBtn) {
+            stopSpeaking();
+            return;
+          }
+          stopSpeaking();
+          activeSpeechBtn = speakBtn;
+          speakBtn.classList.add('text-[var(--primary)]');
+          speakText(toSpeakableText(m.text), () => {
+            if (activeSpeechBtn === speakBtn) {
+              speakBtn.classList.remove('text-[var(--primary)]');
+              activeSpeechBtn = null;
+            }
+          });
+          return;
+        }
+        const regenBtn = e.target.closest('[data-regen-msg]');
+        if (regenBtn) {
+          const chat = getActiveChat();
+          if (!chat || isStreaming) return;
+          const lastUser = [...chat.messages].reverse().find(x => x.role === 'user');
+          if (!lastUser) return;
+          chat.messages.pop(); // remove last AI msg
+          const prompt = lastUser.text;
+          chat.messages.pop(); // re-send user msg cleanly
+          saveConversations();
+          sendMessage(prompt);
+          return;
+        }
+        const rateBtn = e.target.closest('[data-rate]');
+        if (rateBtn) {
+          const [id, val] = rateBtn.dataset.rate.split(':');
+          const m = getActiveChat()?.messages.find(x => x.id === id);
+          if (m) {
+            m.rating = m.rating === val ? null : val;
+            saveConversations();
+            renderMessages();
+          }
+          return;
+        }
+        const followBtn = e.target.closest('[data-followup]');
+        if (followBtn) {
+          const txt = followBtn.dataset.followup;
+          if (txt.toLowerCase().includes('switch to built-in')) {
+            settings.provider = 'local';
+            saveSettings();
+            applyProviderUI();
+            showToast('Switched to Built-in Engine');
+            return;
+          }
+          if (txt.toLowerCase().includes('voice live')) {
+            openVoiceLive();
+            return;
+          }
+          sendMessage(txt);
+        }
+      });
+
+      // Composer events
+      composerInput.addEventListener('input', () => {
+        autoResizeComposer();
+        updatePrimaryActionIcon();
+      });
+      composerInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+      primaryActionBtn.addEventListener('click', () => {
+        const hasInput = composerInput.value.trim().length > 0 || pendingAttachments.length > 0;
+        if (hasInput) sendMessage();
+        else openVoiceLive();
+      });
+      stopBtn.addEventListener('click', stopGeneration);
+      dictateBtn.addEventListener('click', toggleDictate);
+
+      // File attachments
+      $('attach-btn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', () => {
+        const files = Array.from(fileInput.files || []);
+        files.slice(0, 4).forEach(file => {
+          if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const dataUrl = String(reader.result || '');
+              pendingAttachments.push({
+                name: file.name, kind: 'image', mime: file.type,
+                dataUrl, base64: dataUrl.split(',')[1] || ''
+              });
+              renderAttachments();
+              updatePrimaryActionIcon();
+            };
+            reader.readAsDataURL(file);
+          } else {
+            const reader = new FileReader();
+            reader.onload = () => {
+              pendingAttachments.push({
+                name: file.name, kind: 'text',
+                content: String(reader.result || '').slice(0, 12000)
+              });
+              renderAttachments();
+              updatePrimaryActionIcon();
+            };
+            reader.readAsText(file);
+          }
+        });
+        fileInput.value = '';
+      });
+      attachmentBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-att]');
+        if (!btn) return;
+        pendingAttachments.splice(Number(btn.dataset.removeAtt), 1);
+        renderAttachments();
+        updatePrimaryActionIcon();
+      });
+
+      // Canvas events
+      toggleCanvasBtn.addEventListener('click', () => canvasPanel.classList.toggle('hidden'));
+      $('canvas-close-btn').addEventListener('click', () => canvasPanel.classList.add('hidden'));
+      canvasTabPreview.addEventListener('click', () => { canvasState.tab = 'preview'; updateCanvasView(); });
+      canvasTabCode.addEventListener('click', () => { canvasState.tab = 'code'; updateCanvasView(); });
+      canvasEditor.addEventListener('input', () => { canvasState.code = canvasEditor.value; });
+      $('canvas-copy-btn').addEventListener('click', () => {
+        navigator.clipboard?.writeText(canvasEditor.value);
+        showToast('Canvas code copied');
+      });
+      $('canvas-download-btn').addEventListener('click', () => {
+        const ext = canvasState.lang === 'html' ? 'html' : canvasState.lang === 'python' ? 'py' : canvasState.lang || 'txt';
+        const blob = new Blob([canvasEditor.value], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `nova-canvas.${ext}`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      // Export chat as Markdown
+      $('export-chat-btn').addEventListener('click', () => {
+        const chat = getActiveChat();
+        if (!chat || !chat.messages.length) {
+          showToast('Start a conversation first.');
+          return;
+        }
+        const md = `# ${chat.title}\n\n` + chat.messages.map(m => `**${m.role === 'user' ? 'You' : 'Nova'}:**\n\n${m.text}\n`).join('\n---\n\n');
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${chat.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'nova-chat'}.md`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Exported as Markdown');
+      });
+
+      // Voice Live events
+      function syncLiveSettingsVisibility() {
+        const showWs = settings.voiceTransport !== 'browser';
+        $('live-ws-config-fields').classList.toggle('hidden', !showWs);
+        $('live-token-wrap').classList.toggle('hidden', settings.liveAuthMode !== 'ephemeralToken');
+      }
+      function openSettingsModal() {
+        $('gemini-key-input').value = settings.geminiKey || '';
+        $('gemini-model-select').value = settings.geminiModel || 'gemini-2.5-flash';
+        $('temp-slider').value = settings.temperature ?? 0.7;
+        $('temp-val').textContent = String(settings.temperature ?? 0.7);
+        $('system-prompt-input').value = settings.systemPrompt || '';
+        $('voice-transport-select').value = settings.voiceTransport || 'auto';
+        $('live-auth-mode').value = settings.liveAuthMode || 'apiKey';
+        $('live-token-input').value = settings.liveToken || '';
+        $('live-model-select').value = settings.liveModel || 'gemini-live-1';
+        $('live-voice-select').value = settings.liveVoice || '';
+        $('auto-speak-toggle').checked = !!settings.autoSpeak;
+        $('continuous-voice-toggle').checked = !!settings.continuousVoice;
+        syncLiveSettingsVisibility();
+        loadVoices();
+        applyProviderUI();
+        $('settings-modal').classList.remove('hidden');
+      }
+
+      $('header-voice-btn').addEventListener('click', openVoiceLive);
+      $('voice-end-btn').addEventListener('click', closeVoiceLive);
+      $('voice-switch-transport').addEventListener('click', () => {
+        closeVoiceLive();
+        openSettingsModal();
+      });
+      $('voice-orb-btn').addEventListener('click', () => {
+        if (activeVoiceTransport === 'websocket') {
+          if (voiceState === 'speaking') {
+            stopLivePlayback();
+            setVoiceState(micMuted ? 'muted' : 'listening', micMuted ? 'Microphone muted' : 'Listening...', 'Interrupted — go ahead');
+          } else if (!liveWs || liveWs.readyState !== WebSocket.OPEN) {
+            startLiveWebSocketSession();
+          } else if (voiceState === 'idle' && !micMuted) {
+            setVoiceState('listening', 'Live & listening', 'Real-time 16 kHz / 24 kHz PCM · Barge-in ready');
+          }
+          return;
+        }
+        if (voiceState === 'speaking') {
+          stopSpeaking();
+          startVoiceListening();
+        } else if (voiceState === 'listening') {
+          try { recognition?.stop(); } catch {}
+        } else if (!micMuted) {
+          startVoiceListening();
+        }
+      });
+      $('voice-mic-btn').addEventListener('click', () => {
+        micMuted = !micMuted;
+        voiceMicOn.classList.toggle('hidden', micMuted);
+        voiceMicOff.classList.toggle('hidden', !micMuted);
+        if (activeVoiceTransport === 'websocket') {
+          if (micMuted) {
+            liveMicRms = 0;
+            setVoiceState('muted', 'Microphone muted', 'Live WS connected — unmute or type below');
+          } else if (liveSetupDone) {
+            setVoiceState('listening', 'Live & listening', 'Real-time 16 kHz / 24 kHz PCM · Barge-in ready');
+            startLiveMicCapture();
+          }
+          return;
+        }
+        if (micMuted) {
+          try { recognition?.stop(); } catch {}
+          setVoiceState('muted', 'Microphone muted');
+        } else {
+          startVoiceListening();
+        }
+      });
+      voiceCaptionsToggle.addEventListener('click', () => {
+        voiceCaptions = !voiceCaptions;
+        voiceCaptionsToggle.textContent = voiceCaptions ? 'Captions On' : 'Captions Off';
+        voiceCaptionsBox.classList.toggle('hidden', !voiceCaptions);
+      });
+      voiceFallbackChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-voice-prompt]');
+        if (!chip) return;
+        const p = chip.dataset.voicePrompt;
+        voiceCaptionText.textContent = `You: ${p}`;
+        if (activeVoiceTransport === 'websocket' && sendLiveText(p)) return;
+        sendMessage(p, { fromVoice: true });
+      });
+      $('voice-text-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = $('voice-text-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        inp.value = '';
+        voiceCaptionText.textContent = `You: ${val}`;
+        if (activeVoiceTransport === 'websocket' && sendLiveText(val)) return;
+        sendMessage(val, { fromVoice: true });
+      });
+
+      // Modals (Settings & Prompt Library)
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => $(btn.dataset.closeModal).classList.add('hidden'));
+      });
+      $('open-settings-btn').addEventListener('click', openSettingsModal);
+
+      document.querySelectorAll('.provider-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settings.provider = btn.dataset.provider;
+          saveSettings();
+          applyProviderUI();
+        });
+      });
+      $('gemini-key-input').addEventListener('input', (e) => {
+        settings.geminiKey = e.target.value;
+        saveSettings();
+        applyProviderUI();
+      });
+      $('gemini-model-select').addEventListener('change', (e) => {
+        settings.geminiModel = e.target.value;
+        saveSettings();
+        applyProviderUI();
+      });
+      $('temp-slider').addEventListener('input', (e) => {
+        settings.temperature = Number(e.target.value);
+        $('temp-val').textContent = e.target.value;
+        saveSettings();
+      });
+      $('system-prompt-input').addEventListener('input', (e) => {
+        settings.systemPrompt = e.target.value;
+        saveSettings();
+      });
+      $('voice-transport-select').addEventListener('change', (e) => {
+        settings.voiceTransport = e.target.value;
+        saveSettings();
+        syncLiveSettingsVisibility();
+      });
+      $('live-auth-mode').addEventListener('change', (e) => {
+        settings.liveAuthMode = e.target.value;
+        saveSettings();
+        syncLiveSettingsVisibility();
+      });
+      $('live-token-input').addEventListener('input', (e) => {
+        settings.liveToken = e.target.value;
+        saveSettings();
+      });
+      $('live-model-select').addEventListener('change', (e) => {
+        settings.liveModel = e.target.value;
+        saveSettings();
+      });
+      $('live-voice-select').addEventListener('change', (e) => {
+        settings.liveVoice = e.target.value;
+        saveSettings();
+      });
+      $('voice-select').addEventListener('change', (e) => {
+        settings.voiceName = e.target.value;
+        saveSettings();
+      });
+      $('auto-speak-toggle').addEventListener('change', (e) => {
+        settings.autoSpeak = e.target.checked;
+        saveSettings();
+      });
+      $('continuous-voice-toggle').addEventListener('change', (e) => {
+        settings.continuousVoice = e.target.checked;
+        saveSettings();
+      });
+
+      $('test-live-ws-btn').addEventListener('click', () => {
+        const statusEl = $('live-ws-test-status');
+        const { useToken, cred } = getLiveCredentials();
+        if (!cred) {
+          statusEl.textContent = `Enter your ${useToken ? 'ephemeral access token' : 'Gemini API key'} first.`;
+          return;
+        }
+        statusEl.textContent = 'Opening WebSocket handshake...';
+        let ws;
+        let done = false;
+        const timer = setTimeout(() => {
+          if (!done) {
+            done = true;
+            try { ws?.close(1000, 'Test timeout'); } catch {}
+            statusEl.textContent = 'Handshake timed out — check network, firewall, or preview iframe CSP.';
+          }
+        }, 9000);
+        try {
+          ws = new WebSocket(buildLiveWsUrl(useToken, cred));
+        } catch {
+          clearTimeout(timer);
+          statusEl.textContent = 'WebSocket blocked in this iframe — download this HTML file and open it locally in Chrome/Safari/Edge.';
+          return;
+        }
+        ws.onopen = () => {
+          ws.send(JSON.stringify(buildLiveSetupMessage({
+            model: settings.liveModel,
+            voice: settings.liveVoice,
+            mode: settings.mode,
+            systemPrompt: settings.systemPrompt
+          })));
+        };
+        ws.onmessage = async (ev) => {
+          if (done) return;
+          const raw = typeof ev.data === 'string' ? ev.data : await ev.data.text();
+          try {
+            const data = JSON.parse(raw);
+            if (data.setupComplete) {
+              done = true;
+              clearTimeout(timer);
+              ws.close(1000, 'Test complete');
+              statusEl.textContent = `Connected! ${settings.liveModel} setupComplete received — real-time PCM ready.`;
+            }
+          } catch {}
+        };
+        ws.onerror = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          statusEl.textContent = 'Could not connect — verify key/token, model name, or open this HTML file locally outside the sandbox.';
+        };
+        ws.onclose = (ev) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          statusEl.textContent = `Closed before setupComplete (code ${ev.code}${ev.reason ? ': ' + ev.reason : ''}).`;
+        };
+      });
+
+      $('test-gemini-btn').addEventListener('click', async () => {
+        const statusEl = $('gemini-test-status');
+        const key = $('gemini-key-input').value.trim();
+        if (!key) {
+          statusEl.textContent = 'Enter your Gemini API key first.';
+          return;
+        }
+        statusEl.textContent = 'Testing connection...';
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(settings.geminiModel)}:generateContent?key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: 'Say OK' }] }] })
+          });
+          if (res.ok) statusEl.textContent = 'Connected! Live Gemini streaming is ready.';
+          else statusEl.textContent = `API responded with HTTP ${res.status}. Double-check your key and model.`;
+        } catch (err) {
+          statusEl.textContent = 'Network blocked in preview iframe — open this HTML file locally in your browser to call Gemini.';
+        }
+      });
+
+      $('clear-all-btn').addEventListener('click', () => {
+        conversations = [];
+        activeChatId = null;
+        saveConversations();
+        renderSidebar();
+        renderMessages();
+        showToast('All conversations cleared');
+      });
+
+      // Prompt library
+      $('open-prompts-btn').addEventListener('click', () => {
+        $('prompts-grid').innerHTML = PROMPT_LIBRARY.map((p, i) => `
+          <button type="button" data-lib-idx="${i}" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] hover-border-primary text-left transition-colors">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-semibold">${escapeHTML(p.title)}</span>
+              <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]">${MODES[p.mode].label}</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)]">${escapeHTML(p.desc)}</div>
+          </button>
+        `).join('');
+        $('prompts-modal').classList.remove('hidden');
+      });
+      $('prompts-grid').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-lib-idx]');
+        if (!card) return;
+        const item = PROMPT_LIBRARY[Number(card.dataset.libIdx)];
+        settings.mode = item.mode;
+        saveSettings();
+        applyModeUI();
+        $('prompts-modal').classList.add('hidden');
+        sendMessage(item.prompt);
+      });
+
+      // Download Apps modal (Windows .exe, macOS .dmg, Mobile PWA/Capacitor, Standalone HTML)
+      // Fill these with real GitHub Releases URLs once your build workflow publishes binaries.
+      const RELEASE_URLS = { winExe: '', macDmg: '', androidApk: '' };
+      let deferredInstallPrompt = null;
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const mBtn = $('dl-mobile-btn');
+        if (mBtn) mBtn.textContent = 'Install Now (PWA)';
+      });
+
+      function openDownloadModal() {
+        closeSidebarMobile();
+        const winBtn = $('dl-win-btn');
+        const macBtn = $('dl-mac-btn');
+        if (RELEASE_URLS.winExe) {
+          winBtn.textContent = 'Download .exe';
+          $('win-dl-status').textContent = 'Release Ready';
+        }
+        if (RELEASE_URLS.macDmg) {
+          macBtn.textContent = 'Download .dmg';
+          $('mac-dl-status').textContent = 'Release Ready';
+        }
+        $('download-modal').classList.remove('hidden');
+      }
+
+      $('header-download-btn').addEventListener('click', openDownloadModal);
+      $('open-download-sidebar').addEventListener('click', openDownloadModal);
+
+      $('dl-html-btn').addEventListener('click', () => {
+        const htmlDoc = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'nova-ai.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('Downloaded nova-ai.html');
+      });
+
+      $('dl-win-btn').addEventListener('click', () => {
+        if (RELEASE_URLS.winExe) {
+          window.open(RELEASE_URLS.winExe, '_blank', 'noopener');
+          return;
+        }
+        navigator.clipboard?.writeText('cd nova-ai-app && npm install && npm run build:win');
+        showToast('Copied Windows .exe build command');
+      });
+
+      $('dl-mac-btn').addEventListener('click', () => {
+        if (RELEASE_URLS.macDmg) {
+          window.open(RELEASE_URLS.macDmg, '_blank', 'noopener');
+          return;
+        }
+        navigator.clipboard?.writeText('cd nova-ai-app && npm install && npm run build:mac');
+        showToast('Copied macOS .dmg build command');
+      });
+
+      $('dl-mobile-btn').addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const res = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (res?.outcome === 'accepted') showToast('Installing Nova AI...');
+          return;
+        }
+        if (RELEASE_URLS.androidApk) {
+          window.open(RELEASE_URLS.androidApk, '_blank', 'noopener');
+          return;
+        }
+        $('mobile-install-guide').classList.toggle('hidden');
+      });
+
+      // Keyboard shortcuts (Ctrl/Cmd+K = new chat, Alt+D = dictate, Escape = close overlays)
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          startNewChat();
+        } else if (e.altKey && e.key.toLowerCase() === 'd') {
+          e.preventDefault();
+          toggleDictate();
+        } else if (e.key === 'Escape') {
+          if (voiceOpen) closeVoiceLive();
+          $('settings-modal').classList.add('hidden');
+          $('prompts-modal').classList.add('hidden');
+          $('download-modal').classList.add('hidden');
+          modeMenu.classList.add('hidden');
+        }
+      });
+
+      // Live host theme change repaint
+      window.addEventListener('themechange', () => {
+        if (voiceOpen) drawVoiceOrb();
+      });
+
+      // Register service worker only when served securely over HTTPS (never breaks file:// or iframe preview)
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      // Initial boot
+      applyModeUI();
+      applyProviderUI();
+      renderSidebar();
+      renderMessages();
+      updatePrimaryActionIcon();
+    })();
+  </script>
+</body>
+</html>

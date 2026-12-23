@@ -1,0 +1,13 @@
+{
+  "appId": "com.novaai.assistant",
+  "appName": "Nova AI",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "Keyboard": {
+      "resize": "body"
+    }
+  }
+}

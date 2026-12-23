@@ -1,0 +1,31 @@
+name: Build Nova AI iOS (Xcode / TestFlight)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm install @capacitor/ios
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: Verify iOS Simulator Build (no signing cert required)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      # To upload a signed .ipa to TestFlight / App Store Connect:
+      # 1. Add GitHub Secrets: APP_STORE_CONNECT_KEY_ID, ISSUER_ID, API_KEY_P8,
+      #    BUILD_CERTIFICATE_BASE64, P12_PASSWORD, PROVISIONING_PROFILE_BASE64
+      # 2. Import cert/profile, run `xcodebuild -exportArchive`, then:
+      #    xcrun altool --upload-app -f NovaAI.ipa -t ios --apiKey ... --apiIssuer ...

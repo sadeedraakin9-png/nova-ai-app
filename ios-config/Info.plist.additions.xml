@@ -1,0 +1,11 @@
+<!-- Add these keys inside ios/App/App/Info.plist after running `npx cap add ios` -->
+<key>NSMicrophoneUsageDescription</key>
+<string>Nova AI uses your microphone so you can speak hands-free with Voice Live and Gemini Live real-time audio chat.</string>
+<key>NSSpeechRecognitionUsageDescription</key>
+<string>Nova AI uses speech recognition to transcribe your spoken messages into chat text.</string>
+<key>ITSAppUsesNonExemptEncryption</key>
+<false/>
+<key>CFBundleDisplayName</key>
+<string>Nova AI</string>
+<key>LSRequiresIPhoneOS</key>
+<true/>
