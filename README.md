@@ -1,11 +1,20 @@
 # Nova AI — Desktop & Mobile App Package
 
-This folder wraps **Nova AI** (with Copilot-style workspace features, Gemini reasoning modes, and real-time **Gemini Live WebSocket** audio streaming) so you can build genuine installers for:
+This folder wraps **Nova AI** (with Copilot-style workspace features, Gemini reasoning modes, a **Dictate (`Alt+D`)** button, and real-time **Gemini Live WebSocket** audio streaming) across every platform:
 
-- **Windows (`.exe`)** — Electron NSIS installer (`x64` & `arm64`)
-- **macOS (`.dmg`)** — Electron disk image (`arm64` & `x64`)
-- **Mobile App (Android `.apk` / iOS Xcode)** — Installable **PWA** or native **Capacitor** app
-- **Web App (`www/index.html`)** — Standalone offline HTML file
+## Direct Downloads & Installation
+
+| Platform | File / Method | Notes |
+| --- | --- | --- |
+| **Web App (All Devices)** | [Open Live Web App](https://sadeedraakin9-png.github.io/nova-ai-app/) | Works immediately on desktop, iOS, iPadOS, and Android |
+| **Windows (10/11)** | [`Nova-AI-Windows-Setup.exe`](https://github.com/sadeedraakin9-png/nova-ai-app/releases/download/v1.0.0/Nova-AI-Windows-Setup.exe) | Unsigned preview installer (*More info → Run anyway*) |
+| **macOS (Apple Silicon M1–M4)** | [`Nova-AI-macOS-arm64.dmg`](https://github.com/sadeedraakin9-png/nova-ai-app/releases/download/v1.0.0/Nova-AI-macOS-arm64.dmg) | Unsigned preview (*Right-click → Open*) |
+| **macOS (Intel)** | [`Nova-AI-macOS-Intel.dmg`](https://github.com/sadeedraakin9-png/nova-ai-app/releases/download/v1.0.0/Nova-AI-macOS-Intel.dmg) | Unsigned preview (*Right-click → Open*) |
+| **Linux (x64)** | [`Nova-AI-Linux-x64.AppImage`](https://github.com/sadeedraakin9-png/nova-ai-app/releases/download/v1.0.0/Nova-AI-Linux-x64.AppImage) | `chmod +x` and run |
+| **Android (Phones & Tablets)** | [`Nova-AI-Android.apk`](https://github.com/sadeedraakin9-png/nova-ai-app/releases/download/v1.0.0/Nova-AI-Android.apk) | Enable *Install unknown apps* if prompted (or Chrome → *Install app*) |
+| **iOS & iPadOS (iPhone & iPad)** | Open [Live Web App](https://sadeedraakin9-png.github.io/nova-ai-app/) in **Safari** | Tap **Share → Add to Home Screen** (full-screen, all orientations & iPad Split View) |
+
+*(Native Apple App Store submission guide for universal iPhone + iPad: [`APP_STORE_CHECKLIST.md`](./APP_STORE_CHECKLIST.md).)*
 
 ## Quick Start
 

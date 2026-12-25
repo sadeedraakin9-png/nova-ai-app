@@ -4,7 +4,7 @@
   "description": "Copilot-style AI workspace with Gemini reasoning and real-time Live WebSocket voice chat.",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#0f1115",
   "theme_color": "#2563eb",
   "icons": [

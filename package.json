@@ -8,13 +8,13 @@
   "scripts": {
     "start": "electron .",
     "web:dev": "python3 -m http.server 8080 --directory www",
-    "build:win": "electron-builder --win nsis",
-    "build:mac": "electron-builder --mac dmg",
-    "build:linux": "electron-builder --linux AppImage",
-    "build:all": "electron-builder -mwl",
+    "build:win": "electron-builder --win nsis --publish never",
+    "build:mac": "electron-builder --mac dmg --publish never",
+    "build:linux": "electron-builder --linux AppImage --publish never",
+    "build:all": "electron-builder -mwl --publish never",
     "cap:init": "npx cap sync",
-    "cap:android": "npx cap add android && npx cap sync android && npx cap open android",
-    "cap:ios": "npx cap add ios && npx cap sync ios && npx cap open ios"
+    "cap:android": "npm install @capacitor/android@^7.0.0 && npx cap add android && npx cap sync android && npx cap open android",
+    "cap:ios": "npm install @capacitor/ios@^7.0.0 && npx cap add ios && npx cap sync ios && npx cap open ios"
   },
   "build": {
     "appId": "com.novaai.assistant",

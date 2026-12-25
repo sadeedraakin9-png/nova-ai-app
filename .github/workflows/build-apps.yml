@@ -6,6 +6,9 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -16,10 +19,16 @@ jobs:
           node-version: '22'
       - run: npm install
       - run: npm run build:win
+      - name: Copy Windows installer to canonical filename
+        shell: bash
+        run: |
+          mkdir -p release-files
+          ls -la dist/
+          cp "$(ls dist/*.exe | head -n 1)" release-files/Nova-AI-Windows-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: Nova-AI-Windows-exe
-          path: dist/*.exe
+          path: release-files/Nova-AI-Windows-Setup.exe
 
   build-macos:
     runs-on: macos-latest
@@ -29,11 +38,48 @@ jobs:
         with:
           node-version: '22'
       - run: npm install
-      - run: npm run build:mac
+      - name: Build macOS Apple Silicon (arm64) DMG
+        run: npx electron-builder --mac dmg --arm64 --publish never
+      - name: Build macOS Intel (x64) DMG
+        continue-on-error: true
+        run: npx electron-builder --mac dmg --x64 --publish never
+      - name: Copy macOS DMGs to canonical filenames
+        run: |
+          mkdir -p release-files
+          ls -la dist/
+          if ls dist/*arm64*.dmg >/dev/null 2>&1; then
+            cp "$(ls dist/*arm64*.dmg | head -n 1)" release-files/Nova-AI-macOS.dmg
+            cp "$(ls dist/*arm64*.dmg | head -n 1)" release-files/Nova-AI-macOS-arm64.dmg
+          else
+            cp "$(ls dist/*.dmg | head -n 1)" release-files/Nova-AI-macOS.dmg
+          fi
+          if ls dist/*.dmg | grep -v arm64 >/dev/null 2>&1; then
+            cp "$(ls dist/*.dmg | grep -v arm64 | head -n 1)" release-files/Nova-AI-macOS-Intel.dmg
+          fi
+          ls -lh release-files/
       - uses: actions/upload-artifact@v4
         with:
           name: Nova-AI-macOS-dmg
-          path: dist/*.dmg
+          path: release-files/*.dmg
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm run build:linux
+      - name: Copy Linux AppImage to canonical filename
+        run: |
+          mkdir -p release-files
+          ls -la dist/
+          cp "$(ls dist/*.AppImage | head -n 1)" release-files/Nova-AI-Linux-x64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nova-AI-Linux-AppImage
+          path: release-files/Nova-AI-Linux-x64.AppImage
 
   build-android:
     runs-on: ubuntu-latest
@@ -47,12 +93,40 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm install
-      - run: npm install @capacitor/android
+      - run: npm install @capacitor/android@^7.0.0
       - run: npx cap add android
       - run: npx cap sync android
       - working-directory: android
         run: ./gradlew assembleDebug
+      - name: Copy Android APK to canonical filename
+        run: |
+          mkdir -p release-files
+          cp android/app/build/outputs/apk/debug/app-debug.apk release-files/Nova-AI-Android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Nova-AI-Android-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: release-files/Nova-AI-Android.apk
+
+  publish-release:
+    if: ${{ !cancelled() && (needs.build-windows.result == 'success' || needs.build-macos.result == 'success' || needs.build-linux.result == 'success' || needs.build-android.result == 'success') }}
+    needs: [build-windows, build-macos, build-linux, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish GitHub Release with direct installer downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then TAG="v1.0.0"; fi
+          FILES=$(find artifacts -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.apk" \))
+          ls -lh $FILES
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" $FILES --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" $FILES --repo "$GITHUB_REPOSITORY" \
+              --title "Nova AI $TAG" \
+              --notes "Download Nova AI for **Windows (.exe)**, **macOS (.dmg — Apple Silicon & Intel)**, **Linux (.AppImage)**, and **Android (.apk)**.\n\n### iOS & iPadOS (iPhone & iPad)\nOpen **https://sadeedraakin9-png.github.io/nova-ai-app/** in Safari, tap **Share → Add to Home Screen**. Full-screen, portrait/landscape, and iPadOS Split View / Slide Over supported."
+          fi

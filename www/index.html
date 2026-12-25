@@ -810,33 +810,49 @@
             <div class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--card-border)] font-mono text-xs text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap">cd nova-ai-app &amp;&amp; npm install &amp;&amp; npm run build:mac</div>
           </div>
 
-          <!-- Mobile App (iOS & Android PWA + Capacitor) -->
+          <!-- Android (.apk) -->
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] flex items-center justify-center shrink-0">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold">Android App (.apk)</span>
+                  <span id="android-dl-status" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--success)] font-medium">Direct APK</span>
+                </div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Install directly on Android phones &amp; tablets (or Chrome &rarr; <em>Install app</em>)</div>
+              </div>
+            </div>
+            <button id="dl-android-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] text-xs font-medium shrink-0">Download .apk</button>
+          </div>
+
+          <!-- iOS & iPadOS (iPhone & iPad) -->
           <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-start gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-lg bg-[var(--secondary)] text-[var(--foreground)] flex items-center justify-center shrink-0">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M12 18h.01"/></svg>
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-semibold">Mobile App (iOS &amp; Android)</span>
-                    <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--muted-foreground)]">PWA + Capacitor</span>
+                    <span class="text-xs font-semibold">iOS &amp; iPadOS (iPhone &amp; iPad)</span>
+                    <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--success)] font-medium">Available Now</span>
                   </div>
-                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Install directly on Home Screen or build native Android <code class="font-mono">.apk</code> / iOS app</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Supports portrait, landscape &amp; iPad Split View / Slide Over</div>
                 </div>
               </div>
-              <button id="dl-mobile-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] text-xs font-medium shrink-0">Install Mobile App</button>
+              <button id="dl-mobile-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--secondary)] hover:opacity-90 text-[var(--foreground)] text-xs font-medium shrink-0">How to Install</button>
             </div>
-            <div id="mobile-install-guide" class="hidden text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-2.5 space-y-1">
-              <div><strong>iOS (Safari):</strong> Tap <em>Share</em> &rarr; <em>Add to Home Screen</em>.</div>
-              <div><strong>Android (Chrome):</strong> Tap <em>&#8942; Menu</em> &rarr; <em>Install app</em> / <em>Add to Home screen</em>.</div>
-              <div><strong>Apple App Store:</strong> Requires Apple Developer account + Xcode — see <code class="font-mono">nova-ai-app/APP_STORE_CHECKLIST.md</code>.</div>
-              <div class="pt-1 font-mono text-[var(--code-foreground)] overflow-x-auto whitespace-nowrap">Native APK/iOS: npm run cap:android &nbsp;|&nbsp; npm run cap:ios</div>
+            <div id="mobile-install-guide" class="text-xs text-[var(--muted-foreground)] bg-[var(--card)] border border-[var(--card-border)] rounded-lg p-2.5 space-y-1">
+              <div><strong>iPhone (iOS Safari):</strong> Open <span class="font-mono text-[var(--code-foreground)]">sadeedraakin9-png.github.io/nova-ai-app</span> &rarr; tap <em>Share</em> &rarr; <em>Add to Home Screen</em>.</div>
+              <div><strong>iPad (iPadOS Safari):</strong> Open the same URL in Safari &rarr; tap <em>Share</em> (top toolbar) &rarr; <em>Add to Home Screen</em>. Launches full-screen with all orientations enabled.</div>
+              <div><strong>App Store (Universal iPhone + iPad):</strong> Requires Apple Developer account + Xcode (<code class="font-mono">TARGETED_DEVICE_FAMILY = "1,2"</code>). See <code class="font-mono">APP_STORE_CHECKLIST.md</code>.</div>
             </div>
           </div>
 
           <p class="text-xs text-[var(--muted-foreground)] pt-1">
-            Binary installers (<code class="font-mono">.exe</code>, <code class="font-mono">.dmg</code>, <code class="font-mono">.apk</code>) are compiled from the <code class="font-mono">nova-ai-app/</code> project using Electron Builder, Capacitor, or the included GitHub Actions workflow (<code class="font-mono">.github/workflows/build-apps.yml</code>).
+            Releases host real compiled <code class="font-mono">.exe</code>, <code class="font-mono">.dmg</code>, and <code class="font-mono">.apk</code> binaries built by GitHub Actions (<code class="font-mono">.github/workflows/build-apps.yml</code>). Unsigned desktop builds: click <em>More info &rarr; Run anyway</em> on Windows, or Right-click &rarr; <em>Open</em> on macOS.
           </p>
         </div>
 
@@ -3336,9 +3352,12 @@
         sendMessage(item.prompt);
       });
 
-      // Download Apps modal (Windows .exe, macOS .dmg, Mobile PWA/Capacitor, Standalone HTML)
-      // Fill these with real GitHub Releases URLs once your build workflow publishes binaries.
-      const RELEASE_URLS = { winExe: '', macDmg: '', androidApk: '' };
+      // Download Apps modal (Windows .exe, macOS .dmg, Android .apk, iOS/iPadOS PWA, Standalone HTML)
+      const RELEASE_URLS = {
+        winExe: 'https://github.com/sadeedraakin9-png/nova-ai-app/releases/download/v1.0.0/Nova-AI-Windows-Setup.exe',
+        macDmg: 'https://github.com/sadeedraakin9-png/nova-ai-app/releases/download/v1.0.0/Nova-AI-macOS.dmg',
+        androidApk: 'https://github.com/sadeedraakin9-png/nova-ai-app/releases/download/v1.0.0/Nova-AI-Android.apk'
+      };
       let deferredInstallPrompt = null;
 
       window.addEventListener('beforeinstallprompt', (e) => {
@@ -3352,13 +3371,18 @@
         closeSidebarMobile();
         const winBtn = $('dl-win-btn');
         const macBtn = $('dl-mac-btn');
+        const androidBtn = $('dl-android-btn');
         if (RELEASE_URLS.winExe) {
           winBtn.textContent = 'Download .exe';
-          $('win-dl-status').textContent = 'Release Ready';
+          $('win-dl-status').textContent = 'Release v1.0.0';
         }
         if (RELEASE_URLS.macDmg) {
           macBtn.textContent = 'Download .dmg';
-          $('mac-dl-status').textContent = 'Release Ready';
+          $('mac-dl-status').textContent = 'Release v1.0.0';
+        }
+        if (androidBtn && RELEASE_URLS.androidApk) {
+          androidBtn.textContent = 'Download .apk';
+          $('android-dl-status').textContent = 'Release v1.0.0';
         }
         $('download-modal').classList.remove('hidden');
       }
@@ -3395,16 +3419,21 @@
         showToast('Copied macOS .dmg build command');
       });
 
+      $('dl-android-btn')?.addEventListener('click', () => {
+        if (RELEASE_URLS.androidApk) {
+          window.open(RELEASE_URLS.androidApk, '_blank', 'noopener');
+          return;
+        }
+        navigator.clipboard?.writeText('cd nova-ai-app && npm install && npm run cap:android');
+        showToast('Copied Android .apk build command');
+      });
+
       $('dl-mobile-btn').addEventListener('click', async () => {
         if (deferredInstallPrompt) {
           deferredInstallPrompt.prompt();
           const res = await deferredInstallPrompt.userChoice;
           deferredInstallPrompt = null;
           if (res?.outcome === 'accepted') showToast('Installing Nova AI...');
-          return;
-        }
-        if (RELEASE_URLS.androidApk) {
-          window.open(RELEASE_URLS.androidApk, '_blank', 'noopener');
           return;
         }
         $('mobile-install-guide').classList.toggle('hidden');
