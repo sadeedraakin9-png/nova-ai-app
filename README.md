@@ -12,8 +12,17 @@ This folder wraps **Nova AI** (with Copilot-style workspace features, Gemini rea
 ```bash
 cd nova-ai-app
 npm install
+npm run web:dev      # Serve the web app/PWA locally at http://localhost:8080
 npm start            # Launch Nova AI desktop preview via Electron
 ```
+
+## Publish the Web App (GitHub Pages)
+
+The included `.github/workflows/deploy-web.yml` workflow publishes `./www` as a live HTTPS **Web App & installable PWA** (enabling 1-tap mobile install and direct Gemini Live WebSocket streaming):
+
+1. Push this repo to GitHub.
+2. In your repository settings, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Push to `main` (or trigger **Actions → Deploy Nova AI Web App**).
 
 ## Build Installers
 
