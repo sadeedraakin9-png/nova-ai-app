@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sadeedraakin9-png.github.io/nova-ai-app/sitemap.xml
